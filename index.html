@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Quire — Fold your lecture slides into print-ready notes</title>
+<title>MrNoteify: Fold your lecture slides into print-ready notes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <style>
   :root{
-    --ink:#15140f; --paper:#faf7f1; --paper-2:#f1ede3;
-    --grey:#6b6760; --hairline:#ddd6c7; --brass:#a8763e; --brass-dim:#a8763e33;
-    --good:#3c6b4d; --radius:2px;
+    --ink:#0a0a0a; --paper:#ffffff; --paper-2:#f4f4f4;
+    --grey:#777777; --hairline:#000000; --brass:#000000; --brass-dim:#0000001a;
+    --good:#000000; --radius:10px;
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
@@ -22,21 +22,21 @@
   .wrap{max-width:1180px;margin:0 auto;padding:0 32px;}
   header.top{display:flex;align-items:center;justify-content:space-between;padding:26px 32px;border-bottom:1px solid var(--hairline);}
   .brand{display:flex;align-items:baseline;gap:10px;}
-  .brand .mark{font-family:'Fraunces',serif;font-size:22px;font-weight:600;letter-spacing:0.01em;}
+  .brand .mark{font-family:'Caveat',cursive;font-size:28px;font-weight:700;letter-spacing:0;}
   .brand .tag{font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--grey);}
   nav.top-links{display:flex;gap:28px;font-size:13px;color:var(--grey);}
 
   .hero{padding:84px 32px 64px;display:grid;grid-template-columns:1.1fr 0.9fr;gap:64px;align-items:center;border-bottom:1px solid var(--hairline);}
-  .hero h1{font-family:'Fraunces',serif;font-weight:500;font-size:54px;line-height:1.04;letter-spacing:-0.01em;margin:0 0 22px;}
-  .hero h1 em{font-style:italic;color:var(--brass);}
+  .hero h1{font-family:'Caveat',cursive;font-weight:700;font-size:64px;line-height:1.08;letter-spacing:0;margin:0 0 22px;}
+  .hero h1 em{font-style:normal;color:var(--brass);text-decoration:underline wavy 2px;}
   .hero p.lede{font-size:17px;line-height:1.6;color:#3a382f;max-width:480px;margin:0 0 30px;}
   .hero .cta-row{display:flex;align-items:center;gap:18px;}
   .btn{appearance:none;border:none;cursor:pointer;font-family:'Inter',sans-serif;font-weight:600;font-size:14px;padding:14px 26px;border-radius:var(--radius);transition:transform .15s ease, background .15s ease;}
-  .btn-primary{background:var(--ink);color:var(--paper);}
-  .btn-primary:hover{background:#000;}
+  .btn-primary{background:var(--ink);color:#fff;border:2px solid #000;box-shadow:3px 3px 0 #000;}
+  .btn-primary:hover{background:#fff;color:#000;transform:translate(1px,1px);box-shadow:2px 2px 0 #000;}
   .btn-primary:disabled{opacity:.5;cursor:default;}
-  .btn-ghost{background:transparent;color:var(--ink);border:1px solid var(--hairline);}
-  .btn-ghost:hover{border-color:var(--ink);}
+  .btn-ghost{background:transparent;color:var(--ink);border:2px solid #000;}
+  .btn-ghost:hover{background:#000;color:#fff;}
   .btn-small{padding:8px 14px;font-size:12.5px;}
   .hero .meta-note{font-size:12.5px;color:var(--grey);}
 
@@ -57,12 +57,12 @@
   section.tool{padding:64px 32px 100px;}
   .tool-head{margin-bottom:34px;display:flex;justify-content:space-between;align-items:baseline;}
   .tool-head .eyebrow{font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--brass);margin-bottom:10px;font-weight:600;}
-  .tool-head h2{font-family:'Fraunces',serif;font-size:30px;font-weight:500;margin:0;}
+  .tool-head h2{font-family:'Caveat',cursive;font-size:38px;font-weight:600;margin:0;}
   .feature-count{font-size:12.5px;color:var(--grey);}
 
   .dropzone{border:1.5px dashed var(--hairline);border-radius:6px;padding:64px 32px;text-align:center;cursor:pointer;transition:border-color .15s ease, background .15s ease;}
   .dropzone:hover, .dropzone.drag{border-color:var(--brass); background:#fffdf9;}
-  .dropzone .icon{font-family:'Fraunces',serif;font-size:34px;margin-bottom:14px;}
+  .dropzone .icon{font-family:'Caveat',cursive;font-size:34px;margin-bottom:14px;}
   .dropzone .big{font-size:16px;font-weight:600;margin-bottom:6px;}
   .dropzone .small{font-size:13px;color:var(--grey);}
   input[type=file]{display:none;}
@@ -70,7 +70,7 @@
   .workspace{display:none;grid-template-columns:310px 1fr;gap:40px;align-items:start;}
   .workspace.active{display:grid;}
 
-  .panel{border:1px solid var(--hairline);border-radius:6px;background:#fff;padding:20px 20px;margin-bottom:16px;}
+  .panel{border:1.5px solid var(--hairline);border-radius:10px;background:#fff;padding:20px 20px;margin-bottom:16px;}
   .panel summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;}
   .panel summary::-webkit-details-marker{display:none;}
   .panel summary h3{margin:0;}
@@ -122,7 +122,7 @@
   .preview-pane{border:1px solid var(--hairline);border-radius:6px;background:#fff;padding:28px;display:flex;flex-direction:column;align-items:center;gap:18px;min-height:380px;justify-content:center;}
   .preview-pane canvas{max-width:100%;box-shadow:0 4px 18px rgba(0,0,0,0.08);}
   .preview-pane .empty{font-size:13px;color:var(--grey);text-align:center;max-width:280px;}
-  .preview-pane .empty .icon{font-family:'Fraunces',serif;font-size:26px;margin-bottom:10px;}
+  .preview-pane .empty .icon{font-family:'Caveat',cursive;font-size:26px;margin-bottom:10px;}
   .preview-nav{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--grey);justify-content:center;margin-top:14px;}
   .preview-nav button{background:none;border:1px solid var(--hairline);border-radius:4px;width:28px;height:28px;cursor:pointer;font-size:14px;color:var(--ink);}
   .download-row{display:flex;gap:12px;margin-top:14px;}
@@ -154,19 +154,145 @@
     .fold-stage{height:240px;}
     .workspace.active{grid-template-columns:1fr;}
   }
+
+  /* ===== hamburger, tool grid, modal, premium, toast ===== */
+  .scribble{font-family:'Caveat',cursive;color:var(--brass);}
+
+  .header-right{display:flex;align-items:center;gap:22px;}
+  .tagline-hand{font-size:15px;color:var(--grey);font-family:'Caveat',cursive;}
+  .hamburger{width:38px;height:32px;border:1px solid var(--hairline);border-radius:4px;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;transition:border-color .15s ease, transform .15s ease;}
+  .hamburger:hover{border-color:var(--brass);transform:translateY(-1px);}
+  .hamburger span{display:block;width:18px;height:2px;background:var(--ink);border-radius:2px;}
+
+  .toolmenu-overlay{position:fixed;inset:0;background:rgba(21,20,15,0.5);backdrop-filter:blur(2px);z-index:100;display:none;align-items:flex-start;justify-content:center;padding:64px 20px;overflow-y:auto;}
+  .toolmenu-overlay.open{display:flex;animation:fadeIn .18s ease;}
+  .toolmenu{background:var(--paper);border-radius:8px;max-width:980px;width:100%;padding:34px 34px 42px;box-shadow:0 24px 60px rgba(0,0,0,0.35);animation:riseIn .22s ease;}
+  .toolmenu-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;}
+  .toolmenu-head h2{font-family:'Caveat',cursive;font-weight:600;font-size:30px;margin:0;}
+  .toolmenu-head .close-x{background:none;border:none;font-size:22px;cursor:pointer;color:var(--grey);line-height:1;padding:2px 6px;}
+  .toolmenu-head .close-x:hover{color:var(--ink);}
+  .toolmenu .toolmenu-note{margin-bottom:24px;font-size:13px;color:var(--grey);}
+
+  .tool-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  .tool-card{border:1px solid var(--hairline);border-radius:6px;padding:18px 16px;background:#fff;cursor:pointer;text-align:left;transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease;position:relative;overflow:hidden;}
+  .tool-card:nth-child(odd){transform:rotate(-0.4deg);}
+  .tool-card:nth-child(even){transform:rotate(0.4deg);}
+  .tool-card:hover{transform:translateY(-3px) rotate(0deg);border-color:var(--brass);box-shadow:0 10px 24px rgba(0,0,0,0.08);}
+  .tool-card .t-icon{font-family:'Caveat',cursive;font-size:22px;margin-bottom:10px;display:block;}
+  .tool-card .t-name{font-size:13.5px;font-weight:600;margin-bottom:4px;}
+  .tool-card .t-sub{font-size:11px;color:var(--grey);line-height:1.4;}
+  .tool-card.locked{background:#faf8f3;}
+  .tool-card.locked .t-name::after{content:" 🔒";font-size:11px;}
+  .tool-card .t-badge{position:absolute;top:10px;right:10px;font-size:9px;letter-spacing:0.06em;text-transform:uppercase;color:#fff;background:var(--brass);padding:2px 6px;border-radius:8px;font-weight:600;}
+
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  @keyframes riseIn{from{opacity:0;transform:translateY(14px) scale(.98);}to{opacity:1;transform:translateY(0) scale(1);}}
+  @keyframes floaty{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
+  @keyframes pulseLock{0%,100%{opacity:1;}50%{opacity:.45;}}
+  .sheet{animation:floaty 5s ease-in-out infinite;}
+  .sheet.s2{animation-delay:.4s;}
+  .sheet.s3{animation-delay:.8s;}
+  .sheet.s4{animation-delay:1.2s;}
+  @media (prefers-reduced-motion: reduce){ .sheet{animation:none;} }
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(21,20,15,0.55);z-index:120;display:none;align-items:center;justify-content:center;padding:20px;}
+  .modal-overlay.open{display:flex;animation:fadeIn .15s ease;}
+  .modal-box{background:#fff;border-radius:8px;max-width:640px;width:100%;max-height:86vh;overflow-y:auto;padding:28px 28px 32px;box-shadow:0 24px 60px rgba(0,0,0,0.35);animation:riseIn .2s ease;}
+  .modal-box h3{font-family:'Caveat',cursive;font-weight:600;font-size:26px;margin:0 0 4px;}
+  .modal-box .modal-sub{font-size:12.5px;color:var(--grey);margin-bottom:20px;}
+  .modal-close-row{display:flex;justify-content:flex-end;margin-bottom:-6px;}
+  .modal-close-row button{background:none;border:none;font-size:20px;cursor:pointer;color:var(--grey);}
+  .mini-drop{border:1.5px dashed var(--hairline);border-radius:6px;padding:30px 18px;text-align:center;cursor:pointer;font-size:13px;color:var(--grey);margin-bottom:16px;transition:border-color .15s ease;}
+  .mini-drop:hover{border-color:var(--brass);}
+  .mini-filelist{font-size:12.5px;margin-bottom:14px;}
+  .mini-filelist .mf-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--hairline);}
+  .mini-filelist .mf-row button{background:none;border:none;color:var(--brass);cursor:pointer;font-size:12px;}
+  .mini-out-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin:14px 0;}
+  .mini-out-grid .mo-cell{border:1px solid var(--hairline);border-radius:4px;overflow:hidden;}
+  .mini-out-grid .mo-cell img{width:100%;display:block;}
+  .mini-out-grid .mo-cell a{display:block;text-align:center;font-size:10.5px;padding:4px;background:var(--ink);color:var(--paper);text-decoration:none;}
+  .modal-actions{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;}
+  .mini-progress{height:2px;background:var(--hairline);border-radius:2px;margin-top:14px;overflow:hidden;display:none;}
+  .mini-progress .fill{height:100%;background:var(--brass);width:0%;transition:width .2s ease;}
+  .mini-note{font-size:11.5px;color:var(--grey);margin-top:10px;line-height:1.5;}
+
+  .premium-code-row{display:flex;gap:10px;margin:14px 0 6px;}
+  .premium-code-row input{flex:1;}
+  .premium-status{font-size:12.5px;margin-top:10px;}
+  .premium-status.locked{color:var(--grey);}
+  .premium-status.unlocked{color:var(--good);font-weight:600;}
+  .premium-feature-box{border:1px solid var(--hairline);border-radius:6px;padding:14px 16px;margin-top:14px;opacity:.45;}
+  .premium-feature-box.active{opacity:1;border-color:var(--good);}
+
+  .toast{position:fixed;bottom:24px;left:24px;background:var(--ink);color:var(--paper);padding:14px 18px;border-radius:6px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,0.25);z-index:200;display:flex;flex-direction:column;gap:2px;transform:translateY(20px);opacity:0;transition:transform .25s ease, opacity .25s ease;}
+  .toast.show{transform:translateY(0);opacity:1;}
+  .toast b{font-size:13.5px;}
+  .toast span.small{font-size:11.5px;color:#cfc9bb;}
+
+  textarea.wide{width:100%;min-height:120px;padding:10px;border:1px solid var(--hairline);border-radius:4px;font-family:'Inter',sans-serif;font-size:13px;resize:vertical;}
+
+  .wip-tag{display:inline-block;background:var(--brass-dim);color:var(--brass);font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;padding:4px 10px;border-radius:20px;margin-bottom:14px;}
+  footer{justify-content:center !important;}
+  footer .credit{font-family:'Caveat',cursive;font-size:20px;color:var(--ink);}
+
+  @media (max-width:880px){
+    .tool-grid{grid-template-columns:repeat(2,1fr);}
+    .toolmenu{padding:24px 20px 30px;}
+    .header-right{gap:12px;}
+  }
+  @media (max-width:600px){
+    header.top{padding:18px 18px;}
+    .hero{padding:48px 18px 44px;}
+    .hero h1{font-size:30px;}
+    .hero .cta-row{flex-direction:column;align-items:stretch;}
+    .hero .cta-row .btn{width:100%;text-align:center;}
+    section.tool{padding:40px 18px 72px;}
+    .tool-grid{grid-template-columns:1fr 1fr;}
+    .modal-box{padding:20px;}
+    footer{padding:24px 18px;flex-direction:column;align-items:flex-start;}
+    .row2{grid-template-columns:1fr;}
+  }
+  @media (max-width:420px){
+    .tool-grid{grid-template-columns:1fr;}
+    .hero h1{font-size:26px;}
+  }
 </style>
 </head>
 <body>
 
 <header class="top">
-  <div class="brand"><span class="mark">Quire</span><span class="tag">Notes, folded down</span></div>
-  <nav class="top-links"><span>In‑browser processing</span><span>No account</span></nav>
+  <div class="brand">
+    <span class="mark">MrNoteify</span><span class="tag">Notes, folded down</span>
+  </div>
+  <div class="header-right">
+    <span class="tagline-hand">Slides to notes. Simple.</span>
+    <nav class="top-links"><span>In‑browser processing</span><span>No account</span></nav>
+    <button class="hamburger" id="hamburgerBtn" title="Open the toolbox" aria-label="Open tools menu"><span></span><span></span><span></span></button>
+  </div>
 </header>
+
+<div class="toolmenu-overlay" id="toolmenuOverlay">
+  <div class="toolmenu">
+    <div class="toolmenu-head">
+      <div><h2>The full toolbox</h2></div>
+      <button class="close-x" id="toolmenuClose">×</button>
+    </div>
+    <div class="toolmenu-note">Every tool here runs in your own browser. Nothing gets uploaded anywhere.</div>
+    <div class="tool-grid" id="toolGrid"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+
+<div class="toast" id="toast"><b id="toastTitle"></b><span class="small" id="toastSub"></span></div>
+
 
 <section class="hero wrap" style="max-width:1180px;margin:0 auto;padding-left:0;padding-right:0;">
   <div>
     <h1>Fold a whole<br>lecture into <em>one</em><br>page worth printing.</h1>
-    <p class="lede">Drop in the slide PDF your professor exports straight off a dark theme. Quire lightens it, lays multiple slides onto a single sheet, leaves room for handwritten notes if you want it, and hands back a print‑ready file — processed on your device, not a server.</p>
+    <p class="lede">Drop in the slide PDF your professor exports straight off a dark theme. MrNoteify lightens it, lays multiple slides onto a single sheet, leaves room for handwritten notes if you want it, and hands back a print‑ready file, processed on your device, not a server.</p>
     <div class="cta-row">
       <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">Start folding a PDF</button>
       <button class="btn btn-ghost" onclick="document.querySelector('.tool').scrollIntoView({behavior:'smooth'})">See the workbench</button>
@@ -190,13 +316,13 @@
 <section class="tool wrap" style="max-width:1180px;margin:0 auto;">
   <div class="tool-head">
     <div><div class="eyebrow">The workbench</div><h2>Upload, tune, fold.</h2></div>
-    <div class="feature-count">19 controls across layout, treatment, notes & branding</div>
+    <div class="feature-count">19 controls across layout, treatment, notes & branding · <button class="link-btn" onclick="document.getElementById('hamburgerBtn').click()">See the full toolbox →</button></div>
   </div>
 
   <div class="dropzone" id="dropzone">
     <div class="icon">⟆</div>
     <div class="big">Drag a slide PDF here, or click to browse</div>
-    <div class="small">Dark theme, light theme, scanned — doesn't matter.</div>
+    <div class="small">Dark theme, light theme, scanned. Doesn't matter.</div>
     <input type="file" id="fileInput" accept="application/pdf">
   </div>
 
@@ -280,10 +406,18 @@
         <summary><h3>Headers, numbering & branding</h3><span class="chev">▸</span></summary>
         <div class="panel-body">
           <div class="field check-row"><label style="margin-bottom:0;">Page numbers</label><div class="switch on" id="numberSwitch"></div></div>
-          <div class="field" style="margin-top:14px;"><label>Subject / header text</label><input type="text" id="subjectInput" placeholder="e.g. Organic Chemistry — Unit 4"></div>
+          <div class="field" style="margin-top:14px;"><label>Subject / header text</label><input type="text" id="subjectInput" placeholder="e.g. Organic Chemistry, Unit 4"></div>
           <div class="row2">
             <div class="check-row"><label style="font-size:12px;">Date stamp</label><div class="switch" id="dateSwitch"></div></div>
             <div class="check-row"><label style="font-size:12px;">File name</label><div class="switch" id="filenameSwitch"></div></div>
+          </div>
+          <div class="field check-row" style="margin-top:16px;"><label style="margin-bottom:0;">Citation in footer</label><div class="switch" id="citationSwitch"></div></div>
+          <div class="field" id="citationFields" style="display:none;">
+            <div class="seg" id="citationStyleSeg" style="margin-bottom:8px;"><button data-v="apa" class="active">APA</button><button data-v="mla">MLA</button></div>
+            <input type="text" id="citeAuthor" placeholder="Author (Last, First)" style="margin-bottom:8px;">
+            <input type="text" id="citeYear" placeholder="Year" style="margin-bottom:8px;">
+            <input type="text" id="citeSource" placeholder="Source / publisher">
+            <div class="hint">Stamps a small reference line at the bottom of every sheet, formatted in the style you pick. The standalone Citation Maker tool in the toolbox builds the full reference for your bibliography too.</div>
           </div>
           <div class="field" style="margin-top:16px;"><label>Border between slides</label><div class="switch on" id="borderSwitch" style="display:inline-block;float:right;"></div></div>
           <div class="field"><label>Border weight <span class="val" id="borderWidthVal">1 pt</span></label><input type="range" id="borderWidthRange" min="0" max="4" step="0.5" value="1"></div>
@@ -300,7 +434,7 @@
           <div class="field check-row" style="margin-top:14px;"><label style="margin-bottom:0;">QR code to source link</label><div class="switch" id="qrSwitch"></div></div>
           <div class="field" id="qrTextField" style="display:none;">
             <input type="text" id="qrInput" placeholder="https://link-to-original-recording">
-            <div class="hint">Looks up a QR image from a public QR API — the only thing that leaves the browser, and it's just this link, never your PDF.</div>
+            <div class="hint">Looks up a QR image from a public QR API, the only thing that leaves the browser, and it's just this link, never your PDF.</div>
           </div>
         </div>
       </details>
@@ -310,12 +444,12 @@
         <div class="panel-body">
           <div class="field"><label>Slide range</label>
             <div class="range-row"><input type="text" id="rangeInput" placeholder="e.g. 5-20, 25"><button class="btn btn-ghost btn-small" id="applyRangeBtn">Apply</button></div>
-            <div class="hint">Selects only these slides below — handy for skipping a title or index slide.</div>
+            <div class="hint">Selects only these slides below, handy for skipping a title or index slide.</div>
           </div>
           <div class="field check-row"><label style="margin-bottom:0;">Pomodoro breaks</label><div class="switch" id="pomodoroSwitch"></div></div>
           <div class="field" id="pomodoroField" style="display:none;"><label>Sheets per session <span class="val" id="pomodoroVal">4</span></label><input type="range" id="pomodoroRange" min="1" max="10" value="4"></div>
           <div class="field check-row" style="margin-top:14px;"><label style="margin-bottom:0;">Chapter dividers</label><div class="switch" id="chapterSwitch"></div></div>
-          <div class="field"><div class="hint">Heuristic: scans each slide's text density and inserts a divider before slides that look like a new section opener. Not perfect — check the preview.</div></div>
+          <div class="field"><div class="hint">Heuristic: scans each slide's text density and inserts a divider before slides that look like a new section opener. Not perfect, so check the preview.</div></div>
           <div class="field check-row" style="margin-top:14px;"><label style="margin-bottom:0;">Flashcard mode</label><div class="switch" id="flashcardSwitch"></div></div>
           <div class="field"><div class="hint">Overrides the grid above: prints one slide per front sheet, followed by a matching ruled "answer" sheet for handwriting recall notes.</div></div>
         </div>
@@ -327,7 +461,7 @@
 
     <div class="main-col">
       <div class="file-row">
-        <span><strong id="fileName">—</strong> · <span id="pageCount">0 pages</span> · <span id="selCount">0 selected</span></span>
+        <span><strong id="fileName">No file selected</strong> · <span id="pageCount">0 pages</span> · <span id="selCount">0 selected</span></span>
         <div><button class="link-btn" id="selAllBtn">Select all</button> &nbsp;·&nbsp; <button class="link-btn" id="selNoneBtn">Select none</button></div>
       </div>
 
@@ -345,19 +479,18 @@
 </section>
 
 <footer>
-  <span>Quire — every page does its share of the work.</span>
-  <span>Built for students who'd rather buy coffee than toner.</span>
+  <span class="credit">Made by Aryann ✏️</span>
 </footer>
 
 <button class="help-btn" id="helpBtn">Need help?</button>
 <div class="help-panel" id="helpPanel">
-  <div class="help-head">Quick help<span class="sub">Keyword search through common questions — not a live AI</span></div>
+  <div class="help-head">Quick help<span class="sub">Keyword search through common questions, not a live AI</span></div>
   <div class="help-body" id="helpBody"></div>
   <div class="help-input-row"><input type="text" id="helpInput" placeholder="Ask about a feature…"><button id="helpSendBtn">Ask</button></div>
 </div>
 
 <script>
-pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.worker.min.js";
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 const $ = (id)=>document.getElementById(id);
 
 // ---------------- state ----------------
@@ -369,6 +502,7 @@ let invertOn=true, smartScaleOn=true, grayscaleOn=false, brightness=8, contrast=
 let outputFormat='standard';
 let noteStyle='none', notePos='right', noteRatio=0.38;
 let numberOn=true, subjectText='', dateOn=false, filenameOn=false;
+let citationOn=false, citationStyle='apa', citeAuthor='', citeYear='', citeSource='';
 let borderOn=true, borderWidthPt=1, borderColor='#15140f';
 let watermarkOn=false, watermarkText='';
 let qrOn=false, qrText='', qrImage=null;
@@ -376,6 +510,7 @@ let pomodoroOn=false, pomodoroBlockSize=4;
 let chapterOn=false, chapterDividerIdx=new Set();
 let flashcardOn=false;
 let renderedSheets=[], currentSheetIdx=0, outBytes=null, lastFileBaseName='notes';
+let lastBuildDPI=150;
 
 // ---------------- file intake ----------------
 const dropzone=$('dropzone'), fileInput=$('fileInput');
@@ -516,6 +651,16 @@ document.querySelectorAll('.swatch').forEach(sw=>sw.addEventListener('click',()=
 wireSwitch('watermarkSwitch', v=>{watermarkOn=v; $('watermarkTextField').style.display=v?'block':'none';});
 $('watermarkInput').addEventListener('input',e=>watermarkText=e.target.value);
 wireSwitch('qrSwitch', v=>{qrOn=v; $('qrTextField').style.display=v?'block':'none';});
+wireSwitch('citationSwitch', v=>{citationOn=v; $('citationFields').style.display=v?'block':'none';});
+wireSeg('citationStyleSeg', v=>citationStyle=v);
+$('citeAuthor').addEventListener('input', e=>citeAuthor=e.target.value);
+$('citeYear').addEventListener('input', e=>citeYear=e.target.value);
+$('citeSource').addEventListener('input', e=>citeSource=e.target.value);
+function formatCitationLine(){
+  const a=citeAuthor.trim()||'Author, A.', y=citeYear.trim()||'n.d.', s=citeSource.trim()||'Source';
+  const t=lastFileBaseName;
+  return citationStyle==='apa' ? `${a} (${y}). ${t}. ${s}.` : `${a}. "${t}." ${s}, ${y}.`;
+}
 $('qrInput').addEventListener('input',e=>qrText=e.target.value);
 
 wireSwitch('pomodoroSwitch', v=>{pomodoroOn=v; $('pomodoroField').style.display=v?'block':'none';});
@@ -559,9 +704,9 @@ function rgbToHsl(r,g,b){
   }
   return [h*360,s,l];
 }
-function processImageData(imageData){
+function processImageData(imageData, extraContrast=0){
   const d=imageData.data;
-  const c=(contrast/100)+1, b=brightness*2.2;
+  const c=((contrast+extraContrast)/100)+1, b=brightness*2.2;
   for(let i=0;i<d.length;i+=4){
     let r=d[i], g=d[i+1], bl=d[i+2];
 
@@ -596,6 +741,7 @@ async function renderSlideCanvas(pageIndex, targetWpx, targetHpx){
   const page = await pdfDoc.getPage(pageIndex+1);
   const baseVp = page.getViewport({scale:1});
   let scale = Math.min(targetWpx/baseVp.width, targetHpx/baseVp.height) * 2;
+  if(smartScaleOn && !flashcardOn) scale *= 1.3; // render sharper so small multi-up text stays legible
   if(outputFormat==='mobile') scale *= 0.7;
   const vp = page.getViewport({scale});
   const canvas=document.createElement('canvas');
@@ -603,9 +749,11 @@ async function renderSlideCanvas(pageIndex, targetWpx, targetHpx){
   const ctx=canvas.getContext('2d');
   ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,canvas.width,canvas.height);
   await page.render({canvasContext:ctx, viewport:vp}).promise;
-  if(invertOn||grayscaleOn||brightness!==0||contrast!==0||highlightOn){
+  if(invertOn||grayscaleOn||brightness!==0||contrast!==0||highlightOn||smartScaleOn){
     const imgData=ctx.getImageData(0,0,canvas.width,canvas.height);
-    processImageData(imgData);
+    // more slides per sheet -> smaller text -> nudge contrast harder to keep it readable
+    const readabilityBoost = (smartScaleOn && !flashcardOn) ? Math.min(20, Math.max(4, (perPage-1)*3)) : 0;
+    processImageData(imgData, readabilityBoost);
     ctx.putImageData(imgData,0,0);
   }
   return canvas;
@@ -626,6 +774,16 @@ function drawNoteArea(ctx, x, y, w, h){
   ctx.restore();
 }
 
+function drawBrandTag(ctx, w, h){
+  if(window.premiumUnlocked) return; // premium = saaf export, bina brand tag
+  ctx.save();
+  ctx.fillStyle = '#9c9686';
+  ctx.font = `${Math.max(9, Math.round(w*0.013))}px Inter, sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.fillText('mrnoteify.online', Math.max(10, w*0.018), h - Math.max(8, h*0.012));
+  ctx.restore();
+}
+
 function drawHeaderFooter(ctx, sheetWpx, sheetHpx, marginPx, sheetNum, totalSheets){
   ctx.save();
   ctx.fillStyle = '#3a382f';
@@ -636,7 +794,13 @@ function drawHeaderFooter(ctx, sheetWpx, sheetHpx, marginPx, sheetNum, totalShee
   if(dateOn) parts.push(new Date().toLocaleDateString());
   if(parts.length) ctx.fillText(parts.join('  ·  '), marginPx, Math.max(16, marginPx*0.55));
   if(numberOn) ctx.fillText(`${sheetNum} / ${totalSheets}`, sheetWpx-marginPx-50, sheetHpx-Math.max(10, marginPx*0.35));
+  if(citationOn){
+    ctx.font = '9px Inter, sans-serif';
+    ctx.fillStyle = '#8a857a';
+    ctx.fillText(formatCitationLine(), marginPx, sheetHpx-Math.max(10, marginPx*0.35));
+  }
   ctx.restore();
+  drawBrandTag(ctx, sheetWpx, sheetHpx);
 }
 
 function drawWatermark(ctx, w, h){
@@ -663,11 +827,13 @@ function makeDividerCanvas(sheetWpx, sheetHpx, title, subtitle){
   ctx.fillStyle='#6b6760';
   ctx.font=`${Math.round(sheetWpx*0.025)}px Inter, sans-serif`;
   ctx.fillText(subtitle, sheetWpx/2, sheetHpx/2+34);
+  drawBrandTag(ctx, sheetWpx, sheetHpx);
   return canvas;
 }
 
 async function buildSheets(progressCb){
   const DPI = outputFormat==='mobile' ? 110 : 150;
+  lastBuildDPI = DPI;
   const MM_TO_IN=1/25.4;
   let sheetWmm=210, sheetHmm=297;
   if(orientation==='landscape'){ [sheetWmm,sheetHmm]=[sheetHmm,sheetWmm]; }
@@ -681,6 +847,7 @@ async function buildSheets(progressCb){
 
   if(flashcardOn){
     let done=0;
+    const totalFlashSheets = pagesToUse.length*2;
     for(const pageIdx of pagesToUse){
       const cardCanvas = document.createElement('canvas');
       cardCanvas.width=sheetWpx; cardCanvas.height=sheetHpx;
@@ -693,7 +860,7 @@ async function buildSheets(progressCb){
       ctx.drawImage(slideCanvas, marginPx+(innerW-dw)/2, marginPx+(innerH-dh)/2, dw, dh);
       ctx.strokeStyle=borderColor; ctx.lineWidth=Math.max(1,borderPx); ctx.strokeRect(marginPx+0.5, marginPx+0.5, innerW-1, innerH-1);
       drawWatermark(ctx, sheetWpx, sheetHpx);
-      drawHeaderFooter(ctx, sheetWpx, sheetHpx, marginPx, sheets.length+1, '?');
+      drawHeaderFooter(ctx, sheetWpx, sheetHpx, marginPx, sheets.length+1, totalFlashSheets);
       sheets.push(cardCanvas);
 
       const backCanvas = document.createElement('canvas');
@@ -702,8 +869,8 @@ async function buildSheets(progressCb){
       bctx.fillStyle='#fff'; bctx.fillRect(0,0,sheetWpx,sheetHpx);
       drawNoteArea(bctx, marginPx, marginPx, innerW, innerH);
       bctx.fillStyle='#a8763e'; bctx.font=`${Math.round(DPI*0.09)}px Inter, sans-serif`;
-      bctx.fillText('Recall & write — slide '+(pageIdx+1), marginPx+10, marginPx+22);
-      drawHeaderFooter(bctx, sheetWpx, sheetHpx, marginPx, sheets.length+1, '?');
+      bctx.fillText('Recall & write: slide '+(pageIdx+1), marginPx+10, marginPx+22);
+      drawHeaderFooter(bctx, sheetWpx, sheetHpx, marginPx, sheets.length+1, totalFlashSheets);
       sheets.push(backCanvas);
 
       done++; progressCb(done/pagesToUse.length*0.95);
@@ -750,8 +917,8 @@ async function buildSheets(progressCb){
     const finalCanvases=[];
     for(let s=0;s<withBreaks.length;s++){
       const item = withBreaks[s];
-      if(item.divider){ finalCanvases.push(makeDividerCanvas(sheetWpx, sheetHpx, '§ '+item.divider, 'Section break — detected automatically')); progressCb((s+1)/totalSheets); continue; }
-      if(item.pomodoro){ finalCanvases.push(makeDividerCanvas(sheetWpx, sheetHpx, 'Take a break', '5 minutes — stretch, hydrate, look away from the screen')); progressCb((s+1)/totalSheets); continue; }
+      if(item.divider){ finalCanvases.push(makeDividerCanvas(sheetWpx, sheetHpx, '§ '+item.divider, 'Section break, detected automatically')); progressCb((s+1)/totalSheets); continue; }
+      if(item.pomodoro){ finalCanvases.push(makeDividerCanvas(sheetWpx, sheetHpx, 'Take a break', '5 minutes. Stretch, hydrate, look away from the screen.')); progressCb((s+1)/totalSheets); continue; }
 
       const canvas=document.createElement('canvas');
       canvas.width=sheetWpx; canvas.height=sheetHpx;
@@ -820,7 +987,7 @@ $('processBtn').addEventListener('click', async ()=>{
     const dataUrl = canvas.toDataURL('image/jpeg', quality);
     const imgBytes = await fetch(dataUrl).then(r=>r.arrayBuffer());
     const img = await outDoc.embedJpg(imgBytes);
-    const page = outDoc.addPage([canvas.width*72/150, canvas.height*72/150]);
+    const page = outDoc.addPage([canvas.width*72/lastBuildDPI, canvas.height*72/lastBuildDPI]);
     page.drawImage(img, {x:0,y:0,width:page.getWidth(),height:page.getHeight()});
   }
   outBytes = await outDoc.save();
@@ -853,36 +1020,37 @@ $('downloadBtn').addEventListener('click',()=>{
   const blob=new Blob([outBytes],{type:'application/pdf'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');
-  a.href=url; a.download=lastFileBaseName+'-folded.pdf'; a.click();
+  a.href=url; a.download=lastFileBaseName+'-mrnoteify-notes.pdf'; a.click();
   URL.revokeObjectURL(url);
 });
 $('restartBtn').addEventListener('click',()=>location.reload());
 
 // ---------------- quick help (rule-based, not live AI) ----------------
 const FAQ = [
-  [['dark','background','invert','lighten'], "Turn on \"Lighten dark backgrounds\" under Slide treatment — it flips dark slide themes to a printable white automatically."],
+  [['dark','background','invert','lighten'], "Turn on \"Lighten dark backgrounds\" under Slide treatment. It flips dark slide themes to a printable white automatically."],
   [['margin'], "Margins live under Layout. Use the Narrow/Normal presets or drag the slider for an exact millimetre value."],
-  [['note','write','ruled','blank','dotted','handwrit'], "Open the Note space panel — choose Blank, Ruled or Dotted, then pick whether it sits beside each slide or below it."],
-  [['compress','size','file size','small'], "Switch Output format to \"Mobile / tablet optimised\" for the smallest file, or just note the file size shown after folding — JPEG compression is applied automatically."],
+  [['note','write','ruled','blank','dotted','handwrit'], "Open the Note space panel, choose Blank, Ruled or Dotted, then pick whether it sits beside each slide or below it."],
+  [['compress','size','file size','small'], "Switch Output format to \"Mobile / tablet optimised\" for the smallest file, or just note the file size shown after folding. JPEG compression is applied automatically."],
   [['pomodoro','break','focus'], "Toggle Pomodoro breaks under Selection & study modes and set how many sheets make up one focus session."],
   [['flashcard'], "Flashcard mode (under Selection & study modes) prints each slide on its own sheet with a matching ruled answer sheet right after it."],
-  [['chapter','section'], "Chapter dividers scans text density per slide and guesses where a new section starts — it's a heuristic, so check the orange NEW badges on the thumbnails before folding."],
-  [['qr'], "Turn on QR code under Headers & branding and paste a link — it fetches a small QR image from a public QR service, the only thing besides fonts that leaves your browser."],
-  [['watermark'], "Enable Watermark under Headers & branding and type any text — it's stamped faintly across every sheet."],
+  [['chapter','section'], "Chapter dividers scans text density per slide and guesses where a new section starts. It's a heuristic, so check the orange NEW badges on the thumbnails before folding."],
+  [['qr'], "Turn on QR code under Headers & branding and paste a link. It fetches a small QR image from a public QR service, the only thing besides fonts that leaves your browser."],
+  [['watermark'], "Enable Watermark under Headers & branding and type any text. It's stamped faintly across every sheet."],
   [['range','specific slide','skip'], "Type something like \"5-20, 25\" into the Slide range box and hit Apply to select just those slides."],
   [['highlight','marker'], "Highlight eraser (Slide treatment) removes leftover yellow/green/pink marker colour without touching the text underneath."],
   [['per page','per sheet','grid','layout'], "Pick 1/2/3/4/6/8 or Custom under Layout, and choose Grid, Vertical or Horizontal arrangement."],
+  [['citation','apa','mla','reference','bibliography'], "Turn on Citation in footer under Headers & branding to stamp an APA or MLA reference line on every sheet, or open the standalone Citation Maker tool in the toolbox for a clean copy-paste reference."],
 ];
 function helpAnswer(q){
   const lower=q.toLowerCase();
   for(const [keys,ans] of FAQ){ if(keys.some(k=>lower.includes(k))) return ans; }
-  return "I couldn't match that to a specific control — try a keyword like \"margin\", \"dark\", \"notes\", \"pomodoro\" or \"chapter\", or just explore the panels on the left.";
+  return "I couldn't match that to a specific control. Try a keyword like \"margin\", \"dark\", \"notes\", \"pomodoro\", \"citation\" or \"chapter\", or just explore the panels on the left.";
 }
 const helpBtn=$('helpBtn'), helpPanel=$('helpPanel'), helpBody=$('helpBody');
 function addHelpMsg(text, cls){ const d=document.createElement('div'); d.className='help-msg '+cls; d.textContent=text; helpBody.appendChild(d); helpBody.scrollTop=helpBody.scrollHeight; }
 helpBtn.addEventListener('click',()=>{
   helpPanel.classList.toggle('open');
-  if(helpBody.children.length===0) addHelpMsg("Hi — ask me about any control, e.g. \"how do I add ruled notes\" or \"how do I shrink the file size\".",'bot');
+  if(helpBody.children.length===0) addHelpMsg("Hi, ask me about any control, e.g. \"how do I add ruled notes\" or \"how do I shrink the file size\".",'bot');
 });
 function sendHelp(){
   const v=$('helpInput').value.trim(); if(!v) return;
@@ -891,6 +1059,451 @@ function sendHelp(){
 }
 $('helpSendBtn').addEventListener('click', sendHelp);
 $('helpInput').addEventListener('keydown', e=>{ if(e.key==='Enter') sendHelp(); });
+
+/* ====================================================================
+   EXTRA TOOLBOX. Everything below runs inside this same browser tab,
+   the server never sees the file. Code's a bit dense, but it's all here.
+==================================================================== */
+window.premiumUnlocked = (localStorage.getItem('mn_premium')==='1');
+const PREMIUM_CODE = 'Aryann27';
+
+function downloadBytes(bytes, filename, mime){
+  const blob = new Blob([bytes], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function showToast(title, sub){
+  const t=$('toast');
+  $('toastTitle').textContent=title;
+  $('toastSub').textContent=sub||'';
+  t.classList.add('show');
+  clearTimeout(window._mnToastTimer);
+  window._mnToastTimer=setTimeout(()=>t.classList.remove('show'), 3800);
+}
+
+// ---- generic modal plumbing ----
+const modalOverlay=$('modalOverlay'), modalBox=$('modalBox');
+function openModal(html){ modalBox.innerHTML = html; modalOverlay.classList.add('open'); }
+function closeModal(){ modalOverlay.classList.remove('open'); modalBox.innerHTML=''; }
+modalOverlay.addEventListener('click', e=>{ if(e.target===modalOverlay) closeModal(); });
+
+// ---- hamburger -> tool grid ----
+const toolmenuOverlay=$('toolmenuOverlay');
+$('hamburgerBtn').addEventListener('click', ()=>{ toolmenuOverlay.classList.add('open'); renderToolGrid(); });
+$('toolmenuClose').addEventListener('click', ()=>toolmenuOverlay.classList.remove('open'));
+toolmenuOverlay.addEventListener('click', e=>{ if(e.target===toolmenuOverlay) toolmenuOverlay.classList.remove('open'); });
+
+const TOOLS=[
+  {id:'merge', icon:'⊕', name:'Merge PDF', sub:'Combine several PDFs into one', open:()=>openMergeTool()},
+  {id:'split', icon:'⊟', name:'Split PDF', sub:'Pull out just the pages you need', open:()=>openSplitTool()},
+  {id:'compress', icon:'◌', name:'Compress PDF', sub:'Shrink the file size', open:()=>openCompressTool()},
+  {id:'pdf2jpg', icon:'▤', name:'PDF to JPG', sub:'Turn slides into images', open:()=>openPdf2JpgTool()},
+  {id:'jpg2pdf', icon:'▥', name:'JPG to PDF', sub:'Turn photos into a PDF', open:()=>openJpg2PdfTool()},
+  {id:'wordcount', icon:'¶', name:'Word Counter', sub:'Word count and reading time', open:()=>openWordCountTool()},
+  {id:'citation', icon:'❝', name:'Citation Maker', sub:'Build an APA / MLA reference', open:()=>openCitationTool()},
+  {id:'pomodoro', icon:'◔', name:'Study Timer', sub:'A focus timer for study sessions', open:()=>openPomodoroTool()},
+  {id:'premium', icon:'★', name:'Premium Studio', sub:'Unlock with a code', badge:'PRO', locked:true, open:()=>openPremiumTool()},
+];
+
+function renderToolGrid(){
+  const grid=$('toolGrid'); grid.innerHTML='';
+  TOOLS.forEach(t=>{
+    const showLocked = t.locked && !window.premiumUnlocked;
+    const card=document.createElement('button');
+    card.className='tool-card'+(showLocked?' locked':'');
+    card.innerHTML = `${t.badge?`<span class="t-badge">${t.badge}</span>`:''}<span class="t-icon">${t.icon}</span><div class="t-name">${t.name}</div><div class="t-sub">${t.sub}</div>`;
+    card.addEventListener('click', ()=>{ toolmenuOverlay.classList.remove('open'); t.open(); });
+    grid.appendChild(card);
+  });
+}
+
+// ---- Merge PDF ----
+function openMergeTool(){
+  openModal(`
+    <div class="modal-close-row"><button onclick="closeModal()">×</button></div>
+    <h3>Merge PDF</h3>
+    <div class="modal-sub">Choose two or more PDFs, they'll merge in the order you upload them. Everything stays local.</div>
+    <div class="mini-drop" id="mergeDrop">Click, or drop multiple PDFs here</div>
+    <input type="file" id="mergeInput" accept="application/pdf" multiple style="display:none;">
+    <div class="mini-filelist" id="mergeList"></div>
+    <div class="modal-actions"><button class="btn btn-primary" id="mergeGo" disabled>Merge & Download</button></div>
+    <div class="mini-progress" id="mergeProgress"><div class="fill" id="mergeFill"></div></div>
+  `);
+  let files=[];
+  const drop=$('mergeDrop'), input=$('mergeInput'), list=$('mergeList'), go=$('mergeGo');
+  drop.addEventListener('click',()=>input.click());
+  input.addEventListener('change',e=>{ files=files.concat(Array.from(e.target.files)); renderList(); });
+  function renderList(){
+    list.innerHTML = files.map((f,i)=>`<div class="mf-row"><span>${i+1}. ${f.name}</span><button data-i="${i}">remove</button></div>`).join('');
+    list.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ files.splice(parseInt(b.dataset.i),1); renderList(); }));
+    go.disabled = files.length<2;
+  }
+  go.addEventListener('click', async ()=>{
+    go.disabled=true; go.textContent='Merging…'; $('mergeProgress').style.display='block';
+    const outDoc = await PDFLib.PDFDocument.create();
+    for(let i=0;i<files.length;i++){
+      const buf = await files[i].arrayBuffer();
+      const src = await PDFLib.PDFDocument.load(buf);
+      const pages = await outDoc.copyPages(src, src.getPageIndices());
+      pages.forEach(p=>outDoc.addPage(p));
+      $('mergeFill').style.width = Math.round(((i+1)/files.length)*100)+'%';
+    }
+    const bytes = await outDoc.save();
+    downloadBytes(bytes, 'merged-mrnoteify.pdf', 'application/pdf');
+    go.textContent='Merge & Download'; go.disabled=false;
+    showToast('Merged ✓','All PDFs are combined into one file.');
+  });
+}
+
+// ---- Split PDF ----
+function openSplitTool(){
+  openModal(`
+    <div class="modal-close-row"><button onclick="closeModal()">×</button></div>
+    <h3>Split PDF</h3>
+    <div class="modal-sub">Choose one PDF, then type the page range you want. Everything else gets left out.</div>
+    <div class="mini-drop" id="splitDrop">Click, or drop a PDF here</div>
+    <input type="file" id="splitInput" accept="application/pdf" style="display:none;">
+    <div class="mini-filelist" id="splitInfo"></div>
+    <div class="field" style="margin-bottom:0;">
+      <label>Pages to extract <span class="val" id="splitTotal"></span></label>
+      <input type="text" id="splitRange" placeholder="e.g. 1-3, 7">
+    </div>
+    <div class="modal-actions" style="margin-top:14px;"><button class="btn btn-primary" id="splitGo" disabled>Split & Download</button></div>
+    <div class="mini-progress" id="splitProgress"><div class="fill" id="splitFill"></div></div>
+  `);
+  let srcDoc=null, total=0, baseName='split';
+  const drop=$('splitDrop'), input=$('splitInput');
+  drop.addEventListener('click',()=>input.click());
+  input.addEventListener('change', async e=>{
+    const f=e.target.files[0]; if(!f) return;
+    baseName=f.name.replace(/\.pdf$/i,'');
+    const buf=await f.arrayBuffer();
+    srcDoc = await PDFLib.PDFDocument.load(buf);
+    total = srcDoc.getPageCount();
+    $('splitInfo').innerHTML = `<div class="mf-row"><span>${f.name}, ${total} pages</span></div>`;
+    $('splitTotal').textContent = `(1–${total})`;
+    $('splitGo').disabled=false;
+  });
+  $('splitGo').addEventListener('click', async ()=>{
+    if(!srcDoc) return;
+    const idxs = [...parseRange($('splitRange').value || `1-${total}`, total)].sort((a,b)=>a-b);
+    if(idxs.length===0){ alert('Write the range like 1-3, 7'); return; }
+    $('splitProgress').style.display='block'; $('splitFill').style.width='30%';
+    const outDoc = await PDFLib.PDFDocument.create();
+    const pages = await outDoc.copyPages(srcDoc, idxs);
+    pages.forEach(p=>outDoc.addPage(p));
+    $('splitFill').style.width='90%';
+    const bytes = await outDoc.save();
+    downloadBytes(bytes, baseName+'-split-mrnoteify.pdf', 'application/pdf');
+    $('splitFill').style.width='100%';
+    showToast('Split ✓', idxs.length+' pages saved as a new PDF.');
+  });
+}
+
+// ---- Compress PDF ----
+function openCompressTool(){
+  openModal(`
+    <div class="modal-close-row"><button onclick="closeModal()">×</button></div>
+    <h3>Compress PDF</h3>
+    <div class="modal-sub">Lower the slider for a smaller file. Quality drops a bit, but it stays fine for print or screen.</div>
+    <div class="mini-drop" id="compDrop">Click, or drop a PDF here</div>
+    <input type="file" id="compInput" accept="application/pdf" style="display:none;">
+    <div class="mini-filelist" id="compInfo"></div>
+    <div class="field"><label>Quality <span class="val" id="compQVal">60%</span></label><input type="range" id="compQRange" min="20" max="95" value="60"></div>
+    <div class="modal-actions"><button class="btn btn-primary" id="compGo" disabled>Compress & Download</button></div>
+    <div class="mini-progress" id="compProgress"><div class="fill" id="compFill"></div></div>
+    <div class="mini-note" id="compResult"></div>
+  `);
+  let file=null;
+  const drop=$('compDrop'), input=$('compInput');
+  drop.addEventListener('click',()=>input.click());
+  input.addEventListener('change', e=>{
+    file=e.target.files[0]; if(!file) return;
+    $('compInfo').innerHTML = `<div class="mf-row"><span>${file.name}, ${(file.size/1024/1024).toFixed(2)} MB</span></div>`;
+    $('compGo').disabled=false;
+  });
+  $('compQRange').addEventListener('input', e=>$('compQVal').textContent=e.target.value+'%');
+  $('compGo').addEventListener('click', async ()=>{
+    $('compGo').disabled=true; $('compGo').textContent='Compressing…'; $('compProgress').style.display='block';
+    const quality = parseInt($('compQRange').value)/100;
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({data:buf}).promise;
+    const outDoc = await PDFLib.PDFDocument.create();
+    for(let i=1;i<=pdf.numPages;i++){
+      const page = await pdf.getPage(i);
+      const vp = page.getViewport({scale: 1.4});
+      const canvas=document.createElement('canvas'); canvas.width=vp.width; canvas.height=vp.height;
+      const ctx=canvas.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      await page.render({canvasContext:ctx, viewport:vp}).promise;
+      const dataUrl = canvas.toDataURL('image/jpeg', quality);
+      const imgBytes = await fetch(dataUrl).then(r=>r.arrayBuffer());
+      const img = await outDoc.embedJpg(imgBytes);
+      const outPage = outDoc.addPage([canvas.width*72/144, canvas.height*72/144]);
+      outPage.drawImage(img, {x:0,y:0,width:outPage.getWidth(),height:outPage.getHeight()});
+      $('compFill').style.width = Math.round((i/pdf.numPages)*90)+'%';
+    }
+    const bytes = await outDoc.save();
+    $('compFill').style.width='100%';
+    downloadBytes(bytes, file.name.replace(/\.pdf$/i,'')+'-compressed-mrnoteify.pdf', 'application/pdf');
+    const before=(file.size/1024/1024).toFixed(2), after=(bytes.length/1024/1024).toFixed(2);
+    $('compResult').textContent = `${before} MB to ${after} MB.`;
+    $('compGo').textContent='Compress & Download'; $('compGo').disabled=false;
+    showToast('Compressed ✓', before+' MB down to '+after+' MB.');
+  });
+}
+
+// ---- PDF to JPG ----
+function openPdf2JpgTool(){
+  openModal(`
+    <div class="modal-close-row"><button onclick="closeModal()">×</button></div>
+    <h3>PDF to JPG</h3>
+    <div class="modal-sub">Each slide becomes its own JPG. Download one at a time or all together.</div>
+    <div class="mini-drop" id="p2jDrop">Click, or drop a PDF here</div>
+    <input type="file" id="p2jInput" accept="application/pdf" style="display:none;">
+    <div class="mini-out-grid" id="p2jGrid"></div>
+    <div class="modal-actions" id="p2jActions" style="display:none;"><button class="btn btn-primary" id="p2jAll">Download all (one by one)</button></div>
+    <div class="mini-progress" id="p2jProgress"><div class="fill" id="p2jFill"></div></div>
+  `);
+  let urls=[], baseName='slide';
+  const drop=$('p2jDrop'), input=$('p2jInput');
+  drop.addEventListener('click',()=>input.click());
+  input.addEventListener('change', async e=>{
+    const f=e.target.files[0]; if(!f) return;
+    baseName=f.name.replace(/\.pdf$/i,'');
+    $('p2jProgress').style.display='block';
+    const buf=await f.arrayBuffer();
+    const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+    const grid=$('p2jGrid'); grid.innerHTML=''; urls=[];
+    for(let i=1;i<=pdf.numPages;i++){
+      const page=await pdf.getPage(i);
+      const vp=page.getViewport({scale:0.5});
+      const canvas=document.createElement('canvas'); canvas.width=vp.width; canvas.height=vp.height;
+      const ctx=canvas.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      await page.render({canvasContext:ctx, viewport:vp}).promise;
+      const url=canvas.toDataURL('image/jpeg',0.85);
+      urls.push(url);
+      const cell=document.createElement('div'); cell.className='mo-cell';
+      cell.innerHTML = `<img src="${url}"><a download="${baseName}-page${i}.jpg" href="${url}">Page ${i}</a>`;
+      grid.appendChild(cell);
+      $('p2jFill').style.width=Math.round((i/pdf.numPages)*100)+'%';
+    }
+    $('p2jActions').style.display='flex';
+    showToast('Ready ✓', pdf.numPages+' JPG images ban gaye.');
+  });
+  $('p2jAll').addEventListener('click', ()=>{
+    urls.forEach((url,i)=>{
+      setTimeout(()=>{ const a=document.createElement('a'); a.href=url; a.download=`${baseName}-page${i+1}.jpg`; a.click(); }, i*350);
+    });
+  });
+}
+
+// ---- JPG to PDF ----
+function openJpg2PdfTool(){
+  openModal(`
+    <div class="modal-close-row"><button onclick="closeModal()">×</button></div>
+    <h3>JPG to PDF</h3>
+    <div class="modal-sub">Photos chuno (order wahi rahega) — sab ek PDF mein ban jaayengi.</div>
+    <div class="mini-drop" id="j2pDrop">Click karo ya images daalo</div>
+    <input type="file" id="j2pInput" accept="image/jpeg,image/png" multiple style="display:none;">
+    <div class="mini-filelist" id="j2pList"></div>
+    <div class="modal-actions"><button class="btn btn-primary" id="j2pGo" disabled>Build PDF & Download</button></div>
+    <div class="mini-progress" id="j2pProgress"><div class="fill" id="j2pFill"></div></div>
+  `);
+  let files=[];
+  const drop=$('j2pDrop'), input=$('j2pInput'), list=$('j2pList');
+  drop.addEventListener('click',()=>input.click());
+  input.addEventListener('change', e=>{ files=files.concat(Array.from(e.target.files)); renderList(); });
+  function renderList(){
+    list.innerHTML = files.map((f,i)=>`<div class="mf-row"><span>${i+1}. ${f.name}</span><button data-i="${i}">remove</button></div>`).join('');
+    list.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ files.splice(parseInt(b.dataset.i),1); renderList(); }));
+    $('j2pGo').disabled = files.length===0;
+  }
+  $('j2pGo').addEventListener('click', async ()=>{
+    $('j2pGo').disabled=true; $('j2pGo').textContent='Bana rahe hain…'; $('j2pProgress').style.display='block';
+    const outDoc = await PDFLib.PDFDocument.create();
+    for(let i=0;i<files.length;i++){
+      const buf = await files[i].arrayBuffer();
+      const isPng = /png/i.test(files[i].type) || /\.png$/i.test(files[i].name);
+      const img = isPng ? await outDoc.embedPng(buf) : await outDoc.embedJpg(buf);
+      const page = outDoc.addPage([img.width, img.height]);
+      page.drawImage(img, {x:0,y:0,width:img.width,height:img.height});
+      $('j2pFill').style.width = Math.round(((i+1)/files.length)*100)+'%';
+    }
+    const bytes = await outDoc.save();
+    downloadBytes(bytes, 'photos-mrnoteify.pdf', 'application/pdf');
+    $('j2pGo').textContent='Build PDF & Download'; $('j2pGo').disabled=false;
+    showToast('PDF ready ✓', files.length+' images ek PDF mein.');
+  });
+}
+
+// ---- Word Counter (student tool) ----
+function openWordCountTool(){
+  openModal(`
+    <div class="modal-close-row"><button onclick="closeModal()">×</button></div>
+    <h3>Word Counter</h3>
+    <div class="modal-sub">Apna essay ya notes paste karo — turant ginती mil jaayegi.</div>
+    <textarea class="wide" id="wcArea" placeholder="Yahan paste karo…"></textarea>
+    <div class="stat-row" style="margin-top:14px;flex-wrap:wrap;">
+      <span><b id="wcWords">0</b> words</span><span><b id="wcChars">0</b> chars</span>
+      <span><b id="wcSent">0</b> sentences</span><span><b id="wcTime">0</b> min read</span>
+    </div>
+  `);
+  $('wcArea').addEventListener('input', e=>{
+    const txt=e.target.value;
+    const words = (txt.trim().match(/\S+/g)||[]).length;
+    const sentences = (txt.match(/[.!?]+/g)||[]).length;
+    $('wcWords').textContent=words; $('wcChars').textContent=txt.length;
+    $('wcSent').textContent=sentences; $('wcTime').textContent=Math.max(1,Math.ceil(words/200));
+  });
+}
+
+// ---- Citation Maker (student tool) ----
+function openCitationTool(){
+  openModal(`
+    <div class="modal-close-row"><button onclick="closeModal()">×</button></div>
+    <h3>Citation Maker</h3>
+    <div class="modal-sub">Details bharo — APA & MLA dono ban jaayenge, copy karke assignment mein chipka do.</div>
+    <div class="field"><label>Author (Last, First)</label><input type="text" id="ciAuthor" placeholder="Sharma, Aryann"></div>
+    <div class="field"><label>Title</label><input type="text" id="ciTitle" placeholder="Lecture title or article name"></div>
+    <div class="row2">
+      <div class="field"><label>Year</label><input type="text" id="ciYear" placeholder="2026"></div>
+      <div class="field"><label>Source / Publisher</label><input type="text" id="ciSource" placeholder="University, journal, site"></div>
+    </div>
+    <button class="btn btn-primary btn-small" id="ciGo">Generate</button>
+    <div class="mini-note" id="ciOut" style="font-family:'JetBrains Mono',monospace;white-space:pre-wrap;"></div>
+  `);
+  $('ciGo').addEventListener('click', ()=>{
+    const a=$('ciAuthor').value.trim()||'Author, A.', t=$('ciTitle').value.trim()||'Title of work',
+          y=$('ciYear').value.trim()||'n.d.', s=$('ciSource').value.trim()||'Source';
+    const apa = `${a} (${y}). ${t}. ${s}.`;
+    const mla = `${a}. "${t}." ${s}, ${y}.`;
+    $('ciOut').textContent = `APA:\n${apa}\n\nMLA:\n${mla}`;
+  });
+}
+
+// ---- Study Timer / Pomodoro (student tool) ----
+function openPomodoroTool(){
+  openModal(`
+    <div class="modal-close-row"><button onclick="closeModal()">×</button></div>
+    <h3>Study Timer</h3>
+    <div class="modal-sub">25 minute padhai, 5 minute break — classic Pomodoro. Focus rakho, phone door rakho.</div>
+    <div style="text-align:center;margin:18px 0;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:48px;" id="pomoClock">25:00</div>
+      <div class="mini-note" id="pomoPhase">Study session</div>
+    </div>
+    <div class="modal-actions" style="justify-content:center;">
+      <button class="btn btn-primary btn-small" id="pomoStart">Start</button>
+      <button class="btn btn-ghost btn-small" id="pomoReset">Reset</button>
+    </div>
+  `);
+  let study=25*60, brk=5*60, t=study, phase='study', timer=null;
+  function render(){ const m=Math.floor(t/60), s=t%60; $('pomoClock').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; }
+  $('pomoStart').addEventListener('click', ()=>{
+    if(timer){ clearInterval(timer); timer=null; $('pomoStart').textContent='Start'; return; }
+    $('pomoStart').textContent='Pause';
+    timer=setInterval(()=>{
+      t--;
+      if(t<=0){
+        phase = phase==='study' ? 'break' : 'study';
+        t = phase==='study' ? study : brk;
+        $('pomoPhase').textContent = phase==='study' ? 'Study session' : 'Break — stretch karo';
+        showToast(phase==='study' ? 'Back to work' : 'Break time ✓', phase==='study' ? 'Wapas focus mode on.' : '5 minute aaram karo.');
+      }
+      render();
+    },1000);
+  });
+  $('pomoReset').addEventListener('click', ()=>{ clearInterval(timer); timer=null; t=study; phase='study'; $('pomoPhase').textContent='Study session'; $('pomoStart').textContent='Start'; render(); });
+  render();
+}
+
+// ---- Premium Studio: code-gated unlock ----
+function openPremiumTool(){
+  openModal(`
+    <div class="modal-close-row"><button onclick="closeModal()">×</button></div>
+    <h3>Premium Studio</h3>
+    <div class="modal-sub">Ek baar ka unlock code daalo — <b>watermark-free export</b> aur <b>Batch Fold</b> tool khul jaayega.</div>
+    <div class="premium-code-row">
+      <input type="text" id="premInput" placeholder="Unlock code daalo">
+      <button class="btn btn-primary btn-small" id="premGo">Unlock</button>
+    </div>
+    <div class="premium-status ${window.premiumUnlocked?'unlocked':'locked'}" id="premStatus">${window.premiumUnlocked? '✓ Premium already unlocked on this browser.' : 'Abhi locked hai — code daal ke unlock karo.'}</div>
+
+    <div class="premium-feature-box ${window.premiumUnlocked?'active':''}" id="batchBox">
+      <h3 style="font-size:14px;margin-bottom:6px;">Batch Fold</h3>
+      <div class="mini-note" style="margin-top:0;">Kai slide-PDF ek saath fold karo — sab apne-apne print-ready PDF mein, bina brand watermark ke.</div>
+      <input type="file" id="batchInput" accept="application/pdf" multiple style="display:none;" ${window.premiumUnlocked?'':'disabled'}>
+      <button class="btn btn-ghost btn-small" id="batchPick" style="margin-top:10px;" ${window.premiumUnlocked?'':'disabled'}>Choose PDFs</button>
+      <div class="mini-filelist" id="batchList"></div>
+      <button class="btn btn-primary btn-small" id="batchGo" style="margin-top:8px;display:none;">Fold all & download</button>
+      <div class="mini-progress" id="batchProgress"><div class="fill" id="batchFill"></div></div>
+    </div>
+  `);
+  $('premGo').addEventListener('click', ()=>{
+    const code=$('premInput').value.trim();
+    if(code===PREMIUM_CODE){
+      window.premiumUnlocked=true; localStorage.setItem('mn_premium','1');
+      $('premStatus').className='premium-status unlocked'; $('premStatus').textContent='✓ Unlocked! Premium tools ab khul gaye.';
+      $('batchBox').classList.add('active');
+      $('batchInput').disabled=false; $('batchPick').disabled=false;
+      showToast('Thanks for subscribing! 🎉','सब्सक्राइब करने के लिए धन्यवाद — Premium ab on hai.');
+    } else {
+      $('premStatus').className='premium-status locked'; $('premStatus').textContent='Galat code — dobara try karo.';
+    }
+  });
+  $('batchPick').addEventListener('click', ()=>$('batchInput').click());
+  let batchFiles=[];
+  $('batchInput').addEventListener('change', e=>{
+    batchFiles=Array.from(e.target.files);
+    $('batchList').innerHTML = batchFiles.map((f,i)=>`<div class="mf-row"><span>${i+1}. ${f.name}</span></div>`).join('');
+    $('batchGo').style.display = batchFiles.length? 'inline-block':'none';
+  });
+  $('batchGo').addEventListener('click', async ()=>{
+    if(!window.premiumUnlocked) return;
+    $('batchProgress').style.display='block';
+    for(let i=0;i<batchFiles.length;i++){
+      const buf = await batchFiles[i].arrayBuffer();
+      const doc = await pdfjsLib.getDocument({data:buf}).promise;
+      const outDoc = await PDFLib.PDFDocument.create();
+      const n = doc.numPages, cols=2, rows=2, perSheet=4;
+      const DPI=150, sheetWpx=Math.round(210/25.4*DPI), sheetHpx=Math.round(297/25.4*DPI), marginPx=Math.round(8/25.4*DPI);
+      const cellW=(sheetWpx-marginPx*2)/cols, cellH=(sheetHpx-marginPx*2)/rows;
+      for(let s=0; s<Math.ceil(n/perSheet); s++){
+        const canvas=document.createElement('canvas'); canvas.width=sheetWpx; canvas.height=sheetHpx;
+        const ctx=canvas.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,sheetWpx,sheetHpx);
+        for(let cell=0; cell<perSheet; cell++){
+          const pageIdx = s*perSheet+cell; if(pageIdx>=n) break;
+          const page=await doc.getPage(pageIdx+1);
+          const baseVp=page.getViewport({scale:1});
+          const scale=Math.min(cellW/baseVp.width, cellH/baseVp.height)*2;
+          const vp=page.getViewport({scale});
+          const pc=document.createElement('canvas'); pc.width=vp.width; pc.height=vp.height;
+          const pctx=pc.getContext('2d'); pctx.fillStyle='#fff'; pctx.fillRect(0,0,pc.width,pc.height);
+          await page.render({canvasContext:pctx, viewport:vp}).promise;
+          const imgData = pctx.getImageData(0,0,pc.width,pc.height);
+          processImageData(imgData, 0); // same lighten/contrast pipeline as the main workbench
+          pctx.putImageData(imgData,0,0);
+          const col=cell%cols, row=Math.floor(cell/cols);
+          const ratio=Math.min(cellW/pc.width, cellH/pc.height);
+          const dw=pc.width*ratio, dh=pc.height*ratio;
+          const bx=marginPx+col*cellW, by=marginPx+row*cellH;
+          ctx.drawImage(pc, bx+(cellW-dw)/2, by+(cellH-dh)/2, dw, dh);
+        }
+        // brand tag skipped on purpose — premium batch export is clean
+        const dataUrl=canvas.toDataURL('image/jpeg',0.9);
+        const imgBytes=await fetch(dataUrl).then(r=>r.arrayBuffer());
+        const img=await outDoc.embedJpg(imgBytes);
+        const outPage=outDoc.addPage([canvas.width*72/DPI, canvas.height*72/DPI]);
+        outPage.drawImage(img,{x:0,y:0,width:outPage.getWidth(),height:outPage.getHeight()});
+      }
+      const bytes=await outDoc.save();
+      downloadBytes(bytes, batchFiles[i].name.replace(/\.pdf$/i,'')+'-folded-mrnoteify.pdf', 'application/pdf');
+      $('batchFill').style.width = Math.round(((i+1)/batchFiles.length)*100)+'%';
+    }
+    showToast('Batch fold done ✓', batchFiles.length+' files fold ho ke download ho gaye.');
+  });
+}
 </script>
 </body>
 </html>
