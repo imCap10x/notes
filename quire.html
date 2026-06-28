@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quire — Fold your lecture slides into print-ready notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<style>
+  :root{
+    --ink:#15140f; --paper:#faf7f1; --paper-2:#f1ede3;
+    --grey:#6b6760; --hairline:#ddd6c7; --brass:#a8763e; --brass-dim:#a8763e33;
+    --good:#3c6b4d; --radius:2px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
+  ::selection{background:var(--brass-dim);}
+  a{color:inherit;}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 32px;}
+  header.top{display:flex;align-items:center;justify-content:space-between;padding:26px 32px;border-bottom:1px solid var(--hairline);}
+  .brand{display:flex;align-items:baseline;gap:10px;}
+  .brand .mark{font-family:'Fraunces',serif;font-size:22px;font-weight:600;letter-spacing:0.01em;}
+  .brand .tag{font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--grey);}
+  nav.top-links{display:flex;gap:28px;font-size:13px;color:var(--grey);}
+
+  .hero{padding:84px 32px 64px;display:grid;grid-template-columns:1.1fr 0.9fr;gap:64px;align-items:center;border-bottom:1px solid var(--hairline);}
+  .hero h1{font-family:'Fraunces',serif;font-weight:500;font-size:54px;line-height:1.04;letter-spacing:-0.01em;margin:0 0 22px;}
+  .hero h1 em{font-style:italic;color:var(--brass);}
+  .hero p.lede{font-size:17px;line-height:1.6;color:#3a382f;max-width:480px;margin:0 0 30px;}
+  .hero .cta-row{display:flex;align-items:center;gap:18px;}
+  .btn{appearance:none;border:none;cursor:pointer;font-family:'Inter',sans-serif;font-weight:600;font-size:14px;padding:14px 26px;border-radius:var(--radius);transition:transform .15s ease, background .15s ease;}
+  .btn-primary{background:var(--ink);color:var(--paper);}
+  .btn-primary:hover{background:#000;}
+  .btn-primary:disabled{opacity:.5;cursor:default;}
+  .btn-ghost{background:transparent;color:var(--ink);border:1px solid var(--hairline);}
+  .btn-ghost:hover{border-color:var(--ink);}
+  .btn-small{padding:8px 14px;font-size:12.5px;}
+  .hero .meta-note{font-size:12.5px;color:var(--grey);}
+
+  .fold-stage{position:relative;height:340px;display:flex;align-items:center;justify-content:center;}
+  .sheet{position:absolute;width:190px;height:254px;background:var(--paper);border:1px solid var(--ink);border-radius:1px;display:flex;flex-direction:column;padding:14px;}
+  .sheet .ln{height:2px;background:var(--hairline);margin-bottom:8px;border-radius:1px;}
+  .sheet .ln.short{width:60%;}
+  .sheet .num{margin-top:auto;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--grey);}
+  .sheet.s1{transform:translate(-86px,-46px) rotate(-9deg);z-index:1;}
+  .sheet.s2{transform:translate(-28px,-16px) rotate(-3deg);z-index:2;}
+  .sheet.s3{transform:translate(30px,14px) rotate(3deg);z-index:3;}
+  .sheet.s4{transform:translate(8px,36px) scale(1.06);z-index:4;background:var(--ink);border-color:var(--ink);}
+  .sheet.s4 .grid4{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6px;height:100%;}
+  .sheet.s4 .cell{border:1px solid #3a382f;border-radius:1px;padding:6px;}
+  .sheet.s4 .cell .ln{background:#3a382f;}
+  .fold-caption{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font-size:11px;color:var(--grey);letter-spacing:0.04em;text-align:center;}
+
+  section.tool{padding:64px 32px 100px;}
+  .tool-head{margin-bottom:34px;display:flex;justify-content:space-between;align-items:baseline;}
+  .tool-head .eyebrow{font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--brass);margin-bottom:10px;font-weight:600;}
+  .tool-head h2{font-family:'Fraunces',serif;font-size:30px;font-weight:500;margin:0;}
+  .feature-count{font-size:12.5px;color:var(--grey);}
+
+  .dropzone{border:1.5px dashed var(--hairline);border-radius:6px;padding:64px 32px;text-align:center;cursor:pointer;transition:border-color .15s ease, background .15s ease;}
+  .dropzone:hover, .dropzone.drag{border-color:var(--brass); background:#fffdf9;}
+  .dropzone .icon{font-family:'Fraunces',serif;font-size:34px;margin-bottom:14px;}
+  .dropzone .big{font-size:16px;font-weight:600;margin-bottom:6px;}
+  .dropzone .small{font-size:13px;color:var(--grey);}
+  input[type=file]{display:none;}
+
+  .workspace{display:none;grid-template-columns:310px 1fr;gap:40px;align-items:start;}
+  .workspace.active{display:grid;}
+
+  .panel{border:1px solid var(--hairline);border-radius:6px;background:#fff;padding:20px 20px;margin-bottom:16px;}
+  .panel summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;}
+  .panel summary::-webkit-details-marker{display:none;}
+  .panel summary h3{margin:0;}
+  .panel summary .chev{color:var(--grey);font-size:12px;transition:transform .15s ease;}
+  .panel[open] summary .chev{transform:rotate(90deg);}
+  .panel h3{font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--grey);margin:0;font-weight:600;}
+  .panel .panel-body{margin-top:16px;}
+  .field{margin-bottom:16px;}
+  .field:last-child{margin-bottom:0;}
+  .field label{display:flex;justify-content:space-between;font-size:13px;font-weight:500;margin-bottom:8px;}
+  .field label .val{font-family:'JetBrains Mono',monospace;font-weight:400;color:var(--grey);font-size:12px;}
+  .field .hint{font-size:11.5px;color:var(--grey);margin-top:6px;line-height:1.4;}
+  input[type=range]{width:100%;-webkit-appearance:none;height:2px;background:var(--hairline);border-radius:2px;outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--ink);cursor:pointer;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--ink);}
+  select, input[type=text], input[type=number]{width:100%;padding:9px 11px;border:1px solid var(--hairline);border-radius:4px;font-family:'Inter',sans-serif;font-size:13px;background:#fff;color:var(--ink);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .seg{display:flex;border:1px solid var(--hairline);border-radius:4px;overflow:hidden;flex-wrap:wrap;}
+  .seg button{flex:1;min-width:34px;background:#fff;border:none;padding:9px 0;font-size:12.5px;font-weight:500;cursor:pointer;color:var(--grey);border-right:1px solid var(--hairline);font-family:'Inter',sans-serif;}
+  .seg button:last-child{border-right:none;}
+  .seg button.active{background:var(--ink);color:var(--paper);}
+  .check-row{display:flex;align-items:center;justify-content:space-between;}
+  .switch{width:36px;height:20px;border-radius:10px;background:var(--hairline);position:relative;cursor:pointer;transition:background .15s ease;flex-shrink:0;}
+  .switch.on{background:var(--ink);}
+  .switch .knob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s ease;}
+  .switch.on .knob{left:18px;}
+  .color-row{display:flex;gap:8px;margin-top:8px;}
+  .swatch{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--hairline);cursor:pointer;}
+  .swatch.active{border-color:var(--ink);box-shadow:0 0 0 2px var(--paper), 0 0 0 3px var(--ink);}
+  .process-btn{width:100%;margin-top:4px;}
+  .preset-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+  .preset-chip{font-size:11.5px;padding:6px 10px;border:1px solid var(--hairline);border-radius:20px;background:#fff;cursor:pointer;color:var(--grey);}
+  .preset-chip:hover{border-color:var(--brass);color:var(--ink);}
+
+  .main-col .file-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;font-size:13px;color:var(--grey);flex-wrap:wrap;gap:8px;}
+  .file-row strong{color:var(--ink);font-weight:600;}
+  .link-btn{background:none;border:none;color:var(--brass);font-size:13px;cursor:pointer;font-family:'Inter',sans-serif;font-weight:500;padding:0;}
+  .range-row{display:flex;gap:8px;margin-bottom:18px;}
+  .range-row input{flex:1;}
+
+  .thumb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px;margin-bottom:28px;}
+  .thumb{border:1.5px solid var(--hairline);border-radius:4px;overflow:hidden;cursor:pointer;position:relative;background:#fff;transition:border-color .15s ease,opacity .15s ease;}
+  .thumb.selected{border-color:var(--ink);}
+  .thumb.unselected{opacity:0.3;}
+  .thumb img,.thumb canvas{width:100%;display:block;}
+  .thumb .badge{position:absolute;top:5px;left:5px;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:10px;font-family:'JetBrains Mono',monospace;display:flex;align-items:center;justify-content:center;}
+  .thumb.unselected .badge{background:var(--hairline);color:var(--grey);}
+  .thumb .ch-badge{position:absolute;top:5px;right:5px;background:var(--brass);color:#fff;font-size:9px;padding:1px 5px;border-radius:8px;font-weight:600;}
+
+  .preview-pane{border:1px solid var(--hairline);border-radius:6px;background:#fff;padding:28px;display:flex;flex-direction:column;align-items:center;gap:18px;min-height:380px;justify-content:center;}
+  .preview-pane canvas{max-width:100%;box-shadow:0 4px 18px rgba(0,0,0,0.08);}
+  .preview-pane .empty{font-size:13px;color:var(--grey);text-align:center;max-width:280px;}
+  .preview-pane .empty .icon{font-family:'Fraunces',serif;font-size:26px;margin-bottom:10px;}
+  .preview-nav{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--grey);justify-content:center;margin-top:14px;}
+  .preview-nav button{background:none;border:1px solid var(--hairline);border-radius:4px;width:28px;height:28px;cursor:pointer;font-size:14px;color:var(--ink);}
+  .download-row{display:flex;gap:12px;margin-top:14px;}
+  .stat-row{display:flex;gap:18px;font-size:12px;color:var(--grey);margin-top:10px;}
+  .stat-row b{color:var(--ink);}
+
+  .progress-line{height:2px;background:var(--hairline);border-radius:2px;overflow:hidden;margin-top:14px;width:100%;}
+  .progress-fill{height:100%;background:var(--brass);width:0%;transition:width .2s ease;}
+
+  footer{border-top:1px solid var(--hairline);padding:30px 32px;display:flex;justify-content:space-between;font-size:12px;color:var(--grey);flex-wrap:wrap;gap:8px;}
+
+  /* quick help widget */
+  .help-btn{position:fixed;bottom:24px;right:24px;background:var(--ink);color:var(--paper);border:none;border-radius:30px;padding:13px 20px;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.18);font-family:'Inter',sans-serif;z-index:50;}
+  .help-panel{position:fixed;bottom:80px;right:24px;width:320px;max-height:440px;background:#fff;border:1px solid var(--hairline);border-radius:8px;box-shadow:0 12px 36px rgba(0,0,0,0.16);display:none;flex-direction:column;z-index:50;overflow:hidden;}
+  .help-panel.open{display:flex;}
+  .help-head{padding:14px 16px;border-bottom:1px solid var(--hairline);font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center;}
+  .help-head span.sub{font-weight:400;color:var(--grey);font-size:11px;display:block;}
+  .help-body{flex:1;overflow-y:auto;padding:14px 16px;font-size:13px;line-height:1.5;}
+  .help-msg{margin-bottom:12px;}
+  .help-msg.bot{color:#3a382f;}
+  .help-msg.user{color:var(--brass);font-weight:600;}
+  .help-input-row{display:flex;border-top:1px solid var(--hairline);}
+  .help-input-row input{border:none;flex:1;padding:12px;font-size:13px;}
+  .help-input-row button{border:none;background:var(--ink);color:var(--paper);padding:0 16px;cursor:pointer;font-weight:600;}
+
+  @media (max-width:880px){
+    .hero{grid-template-columns:1fr;padding-top:56px;}
+    .hero h1{font-size:38px;}
+    .fold-stage{height:240px;}
+    .workspace.active{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><span class="mark">Quire</span><span class="tag">Notes, folded down</span></div>
+  <nav class="top-links"><span>In‑browser processing</span><span>No account</span></nav>
+</header>
+
+<section class="hero wrap" style="max-width:1180px;margin:0 auto;padding-left:0;padding-right:0;">
+  <div>
+    <h1>Fold a whole<br>lecture into <em>one</em><br>page worth printing.</h1>
+    <p class="lede">Drop in the slide PDF your professor exports straight off a dark theme. Quire lightens it, lays multiple slides onto a single sheet, leaves room for handwritten notes if you want it, and hands back a print‑ready file — processed on your device, not a server.</p>
+    <div class="cta-row">
+      <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">Start folding a PDF</button>
+      <button class="btn btn-ghost" onclick="document.querySelector('.tool').scrollIntoView({behavior:'smooth'})">See the workbench</button>
+    </div>
+    <p class="meta-note" style="margin-top:18px;">Everything but the optional QR-code lookup runs locally in your browser. Your slide PDF itself is never uploaded anywhere.</p>
+  </div>
+  <div class="fold-stage">
+    <div class="sheet s1"><div class="ln"></div><div class="ln short"></div><div class="num">01</div></div>
+    <div class="sheet s2"><div class="ln"></div><div class="ln short"></div><div class="num">02</div></div>
+    <div class="sheet s3"><div class="ln"></div><div class="ln short"></div><div class="num">03</div></div>
+    <div class="sheet s4"><div class="grid4">
+      <div class="cell"><div class="ln"></div><div class="ln short"></div></div>
+      <div class="cell"><div class="ln"></div><div class="ln short"></div></div>
+      <div class="cell"><div class="ln"></div><div class="ln short"></div></div>
+      <div class="cell"><div class="ln"></div><div class="ln short"></div></div>
+    </div></div>
+    <div class="fold-caption">four slides, one sheet, one sheet of ink</div>
+  </div>
+</section>
+
+<section class="tool wrap" style="max-width:1180px;margin:0 auto;">
+  <div class="tool-head">
+    <div><div class="eyebrow">The workbench</div><h2>Upload, tune, fold.</h2></div>
+    <div class="feature-count">19 controls across layout, treatment, notes & branding</div>
+  </div>
+
+  <div class="dropzone" id="dropzone">
+    <div class="icon">⟆</div>
+    <div class="big">Drag a slide PDF here, or click to browse</div>
+    <div class="small">Dark theme, light theme, scanned — doesn't matter.</div>
+    <input type="file" id="fileInput" accept="application/pdf">
+  </div>
+
+  <div class="workspace" id="workspace">
+    <div class="sidebar">
+
+      <details class="panel" open>
+        <summary><h3>Layout</h3><span class="chev">▸</span></summary>
+        <div class="panel-body">
+          <div class="field">
+            <label>Slides per sheet</label>
+            <div class="seg" id="perPageSeg">
+              <button data-v="1">1</button><button data-v="2">2</button><button data-v="3" class="active">3</button>
+              <button data-v="4">4</button><button data-v="6">6</button><button data-v="8">8</button><button data-v="custom">Custom</button>
+            </div>
+          </div>
+          <div class="field" id="customPerPageField" style="display:none;">
+            <label>Custom count <span class="val" id="customPerPageVal">5</span></label>
+            <input type="range" id="customPerPageRange" min="1" max="16" value="5">
+          </div>
+          <div class="field">
+            <label>Arrangement</label>
+            <div class="seg" id="alignSeg">
+              <button data-v="grid" class="active">Grid</button><button data-v="vertical">Vertical</button><button data-v="horizontal">Horizontal</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Orientation</label>
+            <div class="seg" id="orientSeg"><button data-v="portrait" class="active">Portrait</button><button data-v="landscape">Landscape</button></div>
+          </div>
+          <div class="field">
+            <label>Margin <span class="val" id="marginVal">8 mm</span></label>
+            <div class="seg" id="marginPresetSeg" style="margin-bottom:8px;">
+              <button data-v="narrow">Narrow</button><button data-v="normal" class="active">Normal</button><button data-v="custom">Custom</button>
+            </div>
+            <input type="range" id="marginRange" min="0" max="25" value="8">
+          </div>
+        </div>
+      </details>
+
+      <details class="panel">
+        <summary><h3>Slide treatment</h3><span class="chev">▸</span></summary>
+        <div class="panel-body">
+          <div class="preset-row">
+            <button class="preset-chip" id="inkSaverPreset">Ink‑saver preset</button>
+            <button class="preset-chip" id="resetTreatment">Reset</button>
+          </div>
+          <div class="field check-row"><label style="margin-bottom:0;">Lighten dark backgrounds</label><div class="switch on" id="invertSwitch"><div class="knob"></div></div></div>
+          <div class="field check-row" style="margin-top:14px;"><label style="margin-bottom:0;">Smart text-scale guard</label><div class="switch on" id="smartScaleSwitch"></div></div>
+          <div class="field" style="margin-top:14px;"><label>Brightness <span class="val" id="brightVal">+8</span></label><input type="range" id="brightRange" min="-60" max="60" value="8"></div>
+          <div class="field"><label>Contrast <span class="val" id="contrastVal">+10</span></label><input type="range" id="contrastRange" min="-60" max="60" value="10"></div>
+          <div class="field check-row"><label style="margin-bottom:0;">Grayscale</label><div class="switch" id="grayscaleSwitch"></div></div>
+          <div class="field check-row" style="margin-top:14px;"><label style="margin-bottom:0;">Highlight eraser</label><div class="switch" id="highlightSwitch"></div></div>
+          <div class="field"><div class="hint">Strips marker‑style highlight colours (yellow/green/pink) left over from a previous reader, without touching plain text.</div></div>
+          <div class="field"><label>Output format</label>
+            <select id="outputFormatSel">
+              <option value="standard">Standard printable</option>
+              <option value="bw">Black & white (max ink saving)</option>
+              <option value="mobile">Mobile / tablet optimised</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <details class="panel">
+        <summary><h3>Note space</h3><span class="chev">▸</span></summary>
+        <div class="panel-body">
+          <div class="field"><label>Style</label>
+            <div class="seg" id="noteStyleSeg">
+              <button data-v="none" class="active">None</button><button data-v="blank">Blank</button><button data-v="ruled">Ruled</button><button data-v="dotted">Dotted</button>
+            </div>
+          </div>
+          <div class="field" id="notePosField" style="display:none;"><label>Position</label>
+            <div class="seg" id="notePosSeg"><button data-v="right" class="active">Side‑by‑side (right)</button><button data-v="bottom">Below each slide</button></div>
+          </div>
+          <div class="field" id="noteRatioField" style="display:none;"><label>Note area size <span class="val" id="noteRatioVal">38%</span></label><input type="range" id="noteRatioRange" min="20" max="60" value="38"></div>
+        </div>
+      </details>
+
+      <details class="panel">
+        <summary><h3>Headers, numbering & branding</h3><span class="chev">▸</span></summary>
+        <div class="panel-body">
+          <div class="field check-row"><label style="margin-bottom:0;">Page numbers</label><div class="switch on" id="numberSwitch"></div></div>
+          <div class="field" style="margin-top:14px;"><label>Subject / header text</label><input type="text" id="subjectInput" placeholder="e.g. Organic Chemistry — Unit 4"></div>
+          <div class="row2">
+            <div class="check-row"><label style="font-size:12px;">Date stamp</label><div class="switch" id="dateSwitch"></div></div>
+            <div class="check-row"><label style="font-size:12px;">File name</label><div class="switch" id="filenameSwitch"></div></div>
+          </div>
+          <div class="field" style="margin-top:16px;"><label>Border between slides</label><div class="switch on" id="borderSwitch" style="display:inline-block;float:right;"></div></div>
+          <div class="field"><label>Border weight <span class="val" id="borderWidthVal">1 pt</span></label><input type="range" id="borderWidthRange" min="0" max="4" step="0.5" value="1"></div>
+          <div class="field"><label>Border colour</label>
+            <div class="color-row">
+              <div class="swatch active" data-c="#15140f" style="background:#15140f;"></div>
+              <div class="swatch" data-c="#cfc9bb" style="background:#cfc9bb;"></div>
+              <div class="swatch" data-c="#a8763e" style="background:#a8763e;"></div>
+              <div class="swatch" data-c="#3c6b4d" style="background:#3c6b4d;"></div>
+            </div>
+          </div>
+          <div class="field check-row" style="margin-top:16px;"><label style="margin-bottom:0;">Watermark</label><div class="switch" id="watermarkSwitch"></div></div>
+          <div class="field" id="watermarkTextField" style="display:none;"><input type="text" id="watermarkInput" placeholder="Your name or class"></div>
+          <div class="field check-row" style="margin-top:14px;"><label style="margin-bottom:0;">QR code to source link</label><div class="switch" id="qrSwitch"></div></div>
+          <div class="field" id="qrTextField" style="display:none;">
+            <input type="text" id="qrInput" placeholder="https://link-to-original-recording">
+            <div class="hint">Looks up a QR image from a public QR API — the only thing that leaves the browser, and it's just this link, never your PDF.</div>
+          </div>
+        </div>
+      </details>
+
+      <details class="panel">
+        <summary><h3>Selection & study modes</h3><span class="chev">▸</span></summary>
+        <div class="panel-body">
+          <div class="field"><label>Slide range</label>
+            <div class="range-row"><input type="text" id="rangeInput" placeholder="e.g. 5-20, 25"><button class="btn btn-ghost btn-small" id="applyRangeBtn">Apply</button></div>
+            <div class="hint">Selects only these slides below — handy for skipping a title or index slide.</div>
+          </div>
+          <div class="field check-row"><label style="margin-bottom:0;">Pomodoro breaks</label><div class="switch" id="pomodoroSwitch"></div></div>
+          <div class="field" id="pomodoroField" style="display:none;"><label>Sheets per session <span class="val" id="pomodoroVal">4</span></label><input type="range" id="pomodoroRange" min="1" max="10" value="4"></div>
+          <div class="field check-row" style="margin-top:14px;"><label style="margin-bottom:0;">Chapter dividers</label><div class="switch" id="chapterSwitch"></div></div>
+          <div class="field"><div class="hint">Heuristic: scans each slide's text density and inserts a divider before slides that look like a new section opener. Not perfect — check the preview.</div></div>
+          <div class="field check-row" style="margin-top:14px;"><label style="margin-bottom:0;">Flashcard mode</label><div class="switch" id="flashcardSwitch"></div></div>
+          <div class="field"><div class="hint">Overrides the grid above: prints one slide per front sheet, followed by a matching ruled "answer" sheet for handwriting recall notes.</div></div>
+        </div>
+      </details>
+
+      <button class="btn btn-primary process-btn" id="processBtn">Fold into print‑ready PDF</button>
+      <div class="progress-line" id="progressLine" style="display:none;"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="main-col">
+      <div class="file-row">
+        <span><strong id="fileName">—</strong> · <span id="pageCount">0 pages</span> · <span id="selCount">0 selected</span></span>
+        <div><button class="link-btn" id="selAllBtn">Select all</button> &nbsp;·&nbsp; <button class="link-btn" id="selNoneBtn">Select none</button></div>
+      </div>
+
+      <div class="thumb-grid" id="thumbGrid"></div>
+
+      <div class="preview-pane" id="previewPane"><div class="empty"><div class="icon">▦</div>Fold your slides to preview the first finished sheet here.</div></div>
+      <div class="preview-nav" id="previewNav" style="display:none;"><button id="prevSheet">‹</button><span id="sheetLabel">Sheet 1 of 1</span><button id="nextSheet">›</button></div>
+      <div class="download-row" id="downloadRow" style="display:none;">
+        <button class="btn btn-primary" id="downloadBtn">Download PDF</button>
+        <button class="btn btn-ghost" id="restartBtn">Start over</button>
+      </div>
+      <div class="stat-row" id="statRow" style="display:none;"></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>Quire — every page does its share of the work.</span>
+  <span>Built for students who'd rather buy coffee than toner.</span>
+</footer>
+
+<button class="help-btn" id="helpBtn">Need help?</button>
+<div class="help-panel" id="helpPanel">
+  <div class="help-head">Quick help<span class="sub">Keyword search through common questions — not a live AI</span></div>
+  <div class="help-body" id="helpBody"></div>
+  <div class="help-input-row"><input type="text" id="helpInput" placeholder="Ask about a feature…"><button id="helpSendBtn">Ask</button></div>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.worker.min.js";
+const $ = (id)=>document.getElementById(id);
+
+// ---------------- state ----------------
+let pdfDoc=null, pageCount=0, selected=[];
+let perPage=3, perPageCustom=5, perPageMode='3';
+let alignMode='grid', orientation='portrait';
+let marginMM=8;
+let invertOn=true, smartScaleOn=true, grayscaleOn=false, brightness=8, contrast=10, highlightOn=false;
+let outputFormat='standard';
+let noteStyle='none', notePos='right', noteRatio=0.38;
+let numberOn=true, subjectText='', dateOn=false, filenameOn=false;
+let borderOn=true, borderWidthPt=1, borderColor='#15140f';
+let watermarkOn=false, watermarkText='';
+let qrOn=false, qrText='', qrImage=null;
+let pomodoroOn=false, pomodoroBlockSize=4;
+let chapterOn=false, chapterDividerIdx=new Set();
+let flashcardOn=false;
+let renderedSheets=[], currentSheetIdx=0, outBytes=null, lastFileBaseName='notes';
+
+// ---------------- file intake ----------------
+const dropzone=$('dropzone'), fileInput=$('fileInput');
+dropzone.addEventListener('click',()=>fileInput.click());
+['dragover','dragenter'].forEach(ev=>dropzone.addEventListener(ev,e=>{e.preventDefault();dropzone.classList.add('drag');}));
+['dragleave','drop'].forEach(ev=>dropzone.addEventListener(ev,e=>{e.preventDefault();dropzone.classList.remove('drag');}));
+dropzone.addEventListener('drop',e=>{const f=e.dataTransfer.files[0]; if(f) loadFile(f);});
+fileInput.addEventListener('change',e=>{if(e.target.files[0]) loadFile(e.target.files[0]);});
+
+async function loadFile(file){
+  lastFileBaseName = file.name.replace(/\.pdf$/i,'');
+  $('fileName').textContent=file.name;
+  const buf = await file.arrayBuffer();
+  pdfDoc = await pdfjsLib.getDocument({data:buf}).promise;
+  pageCount = pdfDoc.numPages;
+  selected = new Array(pageCount).fill(true);
+  chapterDividerIdx = new Set();
+  $('pageCount').textContent = pageCount+(pageCount===1?' page':' pages');
+  $('workspace').classList.add('active');
+  await renderThumbs();
+  updateSelCount();
+}
+
+async function renderThumbs(){
+  const grid=$('thumbGrid'); grid.innerHTML='';
+  for(let i=1;i<=pageCount;i++){
+    const page = await pdfDoc.getPage(i);
+    const vp = page.getViewport({scale:0.26});
+    const canvas = document.createElement('canvas');
+    canvas.width=vp.width; canvas.height=vp.height;
+    await page.render({canvasContext:canvas.getContext('2d'), viewport:vp}).promise;
+    const div = document.createElement('div');
+    div.className='thumb selected'; div.dataset.idx=i-1;
+    const badge=document.createElement('div'); badge.className='badge'; badge.textContent=i;
+    div.appendChild(canvas); div.appendChild(badge);
+    div.addEventListener('click',()=>{
+      const idx=parseInt(div.dataset.idx);
+      selected[idx]=!selected[idx];
+      div.classList.toggle('selected',selected[idx]);
+      div.classList.toggle('unselected',!selected[idx]);
+      updateSelCount();
+    });
+    grid.appendChild(div);
+  }
+}
+function updateSelCount(){ $('selCount').textContent=selected.filter(Boolean).length+' selected'; }
+$('selAllBtn').addEventListener('click',()=>{selected=selected.map(()=>true);document.querySelectorAll('.thumb').forEach(t=>{t.classList.add('selected');t.classList.remove('unselected');});updateSelCount();});
+$('selNoneBtn').addEventListener('click',()=>{selected=selected.map(()=>false);document.querySelectorAll('.thumb').forEach(t=>{t.classList.remove('selected');t.classList.add('unselected');});updateSelCount();});
+
+// ---------------- range select ----------------
+function parseRange(str, max){
+  const out=new Set();
+  str.split(',').forEach(part=>{
+    part=part.trim(); if(!part) return;
+    if(part.includes('-')){
+      const [a,b]=part.split('-').map(n=>parseInt(n.trim()));
+      if(!isNaN(a)&&!isNaN(b)){ for(let i=Math.min(a,b); i<=Math.max(a,b); i++) if(i>=1&&i<=max) out.add(i-1); }
+    } else {
+      const n=parseInt(part); if(!isNaN(n)&&n>=1&&n<=max) out.add(n-1);
+    }
+  });
+  return out;
+}
+$('applyRangeBtn').addEventListener('click',()=>{
+  if(!pdfDoc) return;
+  const wanted = parseRange($('rangeInput').value, pageCount);
+  if(wanted.size===0) return;
+  selected = selected.map((_,i)=>wanted.has(i));
+  document.querySelectorAll('.thumb').forEach(t=>{
+    const idx=parseInt(t.dataset.idx);
+    t.classList.toggle('selected',selected[idx]);
+    t.classList.toggle('unselected',!selected[idx]);
+  });
+  updateSelCount();
+});
+
+// ---------------- generic seg/switch wiring ----------------
+function wireSeg(id,onPick){
+  document.querySelectorAll('#'+id+' button').forEach(btn=>btn.addEventListener('click',()=>{
+    document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active'); onPick(btn.dataset.v);
+  }));
+}
+function wireSwitch(id,setter){ $(id).addEventListener('click',()=>setter($(id).classList.toggle('on'))); }
+
+wireSeg('perPageSeg', v=>{ perPageMode=v; $('customPerPageField').style.display = v==='custom'?'block':'none'; perPage = v==='custom'?perPageCustom:parseInt(v); });
+$('customPerPageRange').addEventListener('input',e=>{perPageCustom=parseInt(e.target.value); $('customPerPageVal').textContent=perPageCustom; if(perPageMode==='custom') perPage=perPageCustom;});
+wireSeg('alignSeg', v=>alignMode=v);
+wireSeg('orientSeg', v=>orientation=v);
+wireSeg('marginPresetSeg', v=>{ if(v==='narrow'){marginMM=4;} else if(v==='normal'){marginMM=8;} $('marginRange').value=marginMM; $('marginVal').textContent=marginMM+' mm'; });
+$('marginRange').addEventListener('input',e=>{
+  marginMM=parseInt(e.target.value); $('marginVal').textContent=marginMM+' mm';
+  document.querySelectorAll('#marginPresetSeg button').forEach(b=>b.classList.remove('active'));
+  document.querySelector('#marginPresetSeg button[data-v="custom"]').classList.add('active');
+});
+
+wireSwitch('invertSwitch', v=>invertOn=v);
+wireSwitch('smartScaleSwitch', v=>smartScaleOn=v);
+wireSwitch('grayscaleSwitch', v=>grayscaleOn=v);
+wireSwitch('highlightSwitch', v=>highlightOn=v);
+$('brightRange').addEventListener('input',e=>{brightness=parseInt(e.target.value); $('brightVal').textContent=(brightness>=0?'+':'')+brightness;});
+$('contrastRange').addEventListener('input',e=>{contrast=parseInt(e.target.value); $('contrastVal').textContent=(contrast>=0?'+':'')+contrast;});
+$('outputFormatSel').addEventListener('change',e=>{outputFormat=e.target.value; if(outputFormat==='bw'){grayscaleOn=true; $('grayscaleSwitch').classList.add('on');}});
+
+$('inkSaverPreset').addEventListener('click',()=>{
+  invertOn=true; grayscaleOn=true; brightness=10; contrast=18;
+  $('invertSwitch').classList.add('on'); $('grayscaleSwitch').classList.add('on');
+  $('brightRange').value=10; $('brightVal').textContent='+10';
+  $('contrastRange').value=18; $('contrastVal').textContent='+18';
+});
+$('resetTreatment').addEventListener('click',()=>{
+  invertOn=true; grayscaleOn=false; brightness=8; contrast=10; highlightOn=false;
+  $('invertSwitch').classList.add('on'); $('grayscaleSwitch').classList.remove('on'); $('highlightSwitch').classList.remove('on');
+  $('brightRange').value=8; $('brightVal').textContent='+8';
+  $('contrastRange').value=10; $('contrastVal').textContent='+10';
+});
+
+wireSeg('noteStyleSeg', v=>{
+  noteStyle=v;
+  const show = v!=='none';
+  $('notePosField').style.display = show?'block':'none';
+  $('noteRatioField').style.display = show?'block':'none';
+});
+wireSeg('notePosSeg', v=>notePos=v);
+$('noteRatioRange').addEventListener('input',e=>{noteRatio=parseInt(e.target.value)/100; $('noteRatioVal').textContent=e.target.value+'%';});
+
+wireSwitch('numberSwitch', v=>numberOn=v);
+$('subjectInput').addEventListener('input',e=>subjectText=e.target.value);
+wireSwitch('dateSwitch', v=>dateOn=v);
+wireSwitch('filenameSwitch', v=>filenameOn=v);
+wireSwitch('borderSwitch', v=>borderOn=v);
+$('borderWidthRange').addEventListener('input',e=>{borderWidthPt=parseFloat(e.target.value); $('borderWidthVal').textContent=borderWidthPt+' pt';});
+document.querySelectorAll('.swatch').forEach(sw=>sw.addEventListener('click',()=>{
+  document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('active'));
+  sw.classList.add('active'); borderColor=sw.dataset.c;
+}));
+
+wireSwitch('watermarkSwitch', v=>{watermarkOn=v; $('watermarkTextField').style.display=v?'block':'none';});
+$('watermarkInput').addEventListener('input',e=>watermarkText=e.target.value);
+wireSwitch('qrSwitch', v=>{qrOn=v; $('qrTextField').style.display=v?'block':'none';});
+$('qrInput').addEventListener('input',e=>qrText=e.target.value);
+
+wireSwitch('pomodoroSwitch', v=>{pomodoroOn=v; $('pomodoroField').style.display=v?'block':'none';});
+$('pomodoroRange').addEventListener('input',e=>{pomodoroBlockSize=parseInt(e.target.value); $('pomodoroVal').textContent=pomodoroBlockSize;});
+wireSwitch('chapterSwitch', v=>{chapterOn=v; if(v) detectChapters();});
+wireSwitch('flashcardSwitch', v=>flashcardOn=v);
+
+// ---------------- chapter heuristic ----------------
+async function detectChapters(){
+  if(!pdfDoc) return;
+  const counts=[];
+  for(let i=1;i<=pageCount;i++){
+    const page = await pdfDoc.getPage(i);
+    const tc = await page.getTextContent();
+    const wordCount = tc.items.reduce((a,it)=>a+(it.str.trim().split(/\s+/).filter(Boolean).length),0);
+    counts.push(wordCount);
+  }
+  const sorted=[...counts].sort((a,b)=>a-b);
+  const median = sorted[Math.floor(sorted.length/2)] || 0;
+  chapterDividerIdx = new Set();
+  counts.forEach((c,i)=>{ if(i>0 && c <= median*0.35) chapterDividerIdx.add(i); });
+  document.querySelectorAll('.thumb').forEach(t=>{
+    const idx=parseInt(t.dataset.idx);
+    const old = t.querySelector('.ch-badge'); if(old) old.remove();
+    if(chapterDividerIdx.has(idx)){ const b=document.createElement('div'); b.className='ch-badge'; b.textContent='NEW'; t.appendChild(b); }
+  });
+}
+
+// ---------------- pixel processing ----------------
+function rgbToHsl(r,g,b){
+  r/=255; g/=255; b/=255;
+  const max=Math.max(r,g,b), min=Math.min(r,g,b);
+  let h=0,s=0,l=(max+min)/2;
+  const d=max-min;
+  if(d>0){
+    s = l>0.5 ? d/(2-max-min) : d/(max+min);
+    if(max===r) h=((g-b)/d + (g<b?6:0));
+    else if(max===g) h=(b-r)/d+2;
+    else h=(r-g)/d+4;
+    h/=6;
+  }
+  return [h*360,s,l];
+}
+function processImageData(imageData){
+  const d=imageData.data;
+  const c=(contrast/100)+1, b=brightness*2.2;
+  for(let i=0;i<d.length;i+=4){
+    let r=d[i], g=d[i+1], bl=d[i+2];
+
+    if(highlightOn){
+      const [h,s,l]=rgbToHsl(r,g,bl);
+      const isHighlightish = s>0.4 && l>0.4 && ( (h>=40&&h<=75) || (h>=80&&h<=160) || (h>=300&&h<=345) );
+      if(isHighlightish){ r=255; g=255; bl=255; }
+    }
+    if(invertOn){
+      const lum = 0.299*r+0.587*g+0.114*bl;
+      if(lum<235){ r=255-r; g=255-g; bl=255-bl; }
+    }
+    if(grayscaleOn){ const gray=0.299*r+0.587*g+0.114*bl; r=g=bl=gray; }
+
+    r=(r-128)*c+128+b; g=(g-128)*c+128+b; bl=(bl-128)*c+128+b;
+    d[i]=Math.max(0,Math.min(255,r)); d[i+1]=Math.max(0,Math.min(255,g)); d[i+2]=Math.max(0,Math.min(255,bl));
+  }
+  return imageData;
+}
+
+// ---------------- composition helpers ----------------
+function gridFor(n){
+  if(alignMode==='vertical') return [1,n];
+  if(alignMode==='horizontal') return [n,1];
+  const map={1:[1,1],2:[1,2],3:[1,3],4:[2,2],6:[2,3],8:[2,4]};
+  if(map[n]) return map[n];
+  const cols=Math.ceil(Math.sqrt(n)); const rows=Math.ceil(n/cols);
+  return [cols,rows];
+}
+
+async function renderSlideCanvas(pageIndex, targetWpx, targetHpx){
+  const page = await pdfDoc.getPage(pageIndex+1);
+  const baseVp = page.getViewport({scale:1});
+  let scale = Math.min(targetWpx/baseVp.width, targetHpx/baseVp.height) * 2;
+  if(outputFormat==='mobile') scale *= 0.7;
+  const vp = page.getViewport({scale});
+  const canvas=document.createElement('canvas');
+  canvas.width=vp.width; canvas.height=vp.height;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  await page.render({canvasContext:ctx, viewport:vp}).promise;
+  if(invertOn||grayscaleOn||brightness!==0||contrast!==0||highlightOn){
+    const imgData=ctx.getImageData(0,0,canvas.width,canvas.height);
+    processImageData(imgData);
+    ctx.putImageData(imgData,0,0);
+  }
+  return canvas;
+}
+
+function drawNoteArea(ctx, x, y, w, h){
+  ctx.save();
+  ctx.fillStyle='#ffffff'; ctx.fillRect(x,y,w,h);
+  ctx.strokeStyle='#cfc9bb'; ctx.lineWidth=1;
+  ctx.strokeRect(x+0.5,y+0.5,w-1,h-1);
+  if(noteStyle==='ruled'){
+    const gap=22;
+    for(let yy=y+gap; yy<y+h-6; yy+=gap){ ctx.beginPath(); ctx.moveTo(x+8,yy); ctx.lineTo(x+w-8,yy); ctx.stroke(); }
+  } else if(noteStyle==='dotted'){
+    const gap=16; ctx.fillStyle='#cfc9bb';
+    for(let yy=y+gap; yy<y+h-6; yy+=gap){ for(let xx=x+gap; xx<x+w-6; xx+=gap){ ctx.beginPath(); ctx.arc(xx,yy,1.1,0,7); ctx.fill(); } }
+  }
+  ctx.restore();
+}
+
+function drawHeaderFooter(ctx, sheetWpx, sheetHpx, marginPx, sheetNum, totalSheets){
+  ctx.save();
+  ctx.fillStyle = '#3a382f';
+  ctx.font = '11px Inter, sans-serif';
+  const parts=[];
+  if(subjectText) parts.push(subjectText);
+  if(filenameOn) parts.push(lastFileBaseName+'.pdf');
+  if(dateOn) parts.push(new Date().toLocaleDateString());
+  if(parts.length) ctx.fillText(parts.join('  ·  '), marginPx, Math.max(16, marginPx*0.55));
+  if(numberOn) ctx.fillText(`${sheetNum} / ${totalSheets}`, sheetWpx-marginPx-50, sheetHpx-Math.max(10, marginPx*0.35));
+  ctx.restore();
+}
+
+function drawWatermark(ctx, w, h){
+  if(!watermarkOn || !watermarkText) return;
+  ctx.save();
+  ctx.globalAlpha=0.08;
+  ctx.fillStyle='#15140f';
+  ctx.font = `${Math.round(w*0.05)}px Inter, sans-serif`;
+  ctx.translate(w/2,h/2); ctx.rotate(-Math.PI/6);
+  ctx.textAlign='center';
+  ctx.fillText(watermarkText, 0, 0);
+  ctx.restore();
+}
+
+function makeDividerCanvas(sheetWpx, sheetHpx, title, subtitle){
+  const canvas=document.createElement('canvas');
+  canvas.width=sheetWpx; canvas.height=sheetHpx;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,sheetWpx,sheetHpx);
+  ctx.fillStyle='#15140f';
+  ctx.textAlign='center';
+  ctx.font=`${Math.round(sheetWpx*0.07)}px Georgia, serif`;
+  ctx.fillText(title, sheetWpx/2, sheetHpx/2-10);
+  ctx.fillStyle='#6b6760';
+  ctx.font=`${Math.round(sheetWpx*0.025)}px Inter, sans-serif`;
+  ctx.fillText(subtitle, sheetWpx/2, sheetHpx/2+34);
+  return canvas;
+}
+
+async function buildSheets(progressCb){
+  const DPI = outputFormat==='mobile' ? 110 : 150;
+  const MM_TO_IN=1/25.4;
+  let sheetWmm=210, sheetHmm=297;
+  if(orientation==='landscape'){ [sheetWmm,sheetHmm]=[sheetHmm,sheetWmm]; }
+  const sheetWpx=Math.round(sheetWmm*MM_TO_IN*DPI);
+  const sheetHpx=Math.round(sheetHmm*MM_TO_IN*DPI);
+  const marginPx=Math.round(marginMM*MM_TO_IN*DPI);
+  const borderPx=Math.round(borderWidthPt*(DPI/72));
+
+  const pagesToUse = selected.map((s,i)=>s?i:null).filter(i=>i!==null);
+  const sheets=[];
+
+  if(flashcardOn){
+    let done=0;
+    for(const pageIdx of pagesToUse){
+      const cardCanvas = document.createElement('canvas');
+      cardCanvas.width=sheetWpx; cardCanvas.height=sheetHpx;
+      const ctx=cardCanvas.getContext('2d');
+      ctx.fillStyle='#fff'; ctx.fillRect(0,0,sheetWpx,sheetHpx);
+      const innerW=sheetWpx-marginPx*2, innerH=sheetHpx-marginPx*2;
+      const slideCanvas = await renderSlideCanvas(pageIdx, innerW, innerH);
+      const ratio=Math.min(innerW/slideCanvas.width, innerH/slideCanvas.height);
+      const dw=slideCanvas.width*ratio, dh=slideCanvas.height*ratio;
+      ctx.drawImage(slideCanvas, marginPx+(innerW-dw)/2, marginPx+(innerH-dh)/2, dw, dh);
+      ctx.strokeStyle=borderColor; ctx.lineWidth=Math.max(1,borderPx); ctx.strokeRect(marginPx+0.5, marginPx+0.5, innerW-1, innerH-1);
+      drawWatermark(ctx, sheetWpx, sheetHpx);
+      drawHeaderFooter(ctx, sheetWpx, sheetHpx, marginPx, sheets.length+1, '?');
+      sheets.push(cardCanvas);
+
+      const backCanvas = document.createElement('canvas');
+      backCanvas.width=sheetWpx; backCanvas.height=sheetHpx;
+      const bctx=backCanvas.getContext('2d');
+      bctx.fillStyle='#fff'; bctx.fillRect(0,0,sheetWpx,sheetHpx);
+      drawNoteArea(bctx, marginPx, marginPx, innerW, innerH);
+      bctx.fillStyle='#a8763e'; bctx.font=`${Math.round(DPI*0.09)}px Inter, sans-serif`;
+      bctx.fillText('Recall & write — slide '+(pageIdx+1), marginPx+10, marginPx+22);
+      drawHeaderFooter(bctx, sheetWpx, sheetHpx, marginPx, sheets.length+1, '?');
+      sheets.push(backCanvas);
+
+      done++; progressCb(done/pagesToUse.length*0.95);
+    }
+  } else {
+    const [cols, rows] = gridFor(perPage);
+    let cellW = (sheetWpx - marginPx*2 - borderPx*(cols-1)) / cols;
+    let cellH = (sheetHpx - marginPx*2 - borderPx*(rows-1)) / rows;
+    const perSheet = cols*rows;
+
+    // sequence of "items": either {type:'divider'} or {type:'slide', idx}
+    const sequence=[];
+    pagesToUse.forEach((idx,i)=>{
+      if(chapterOn && chapterDividerIdx.has(idx)) sequence.push({type:'divider', label:'New section'});
+      sequence.push({type:'slide', idx});
+    });
+
+    // chunk into sheets of `perSheet` slide-items, dividers force a sheet break
+    let chunk=[];
+    function flushChunk(){
+      if(chunk.length) sheets.push({slides:chunk});
+      chunk=[];
+    }
+    sequence.forEach(item=>{
+      if(item.type==='divider'){ flushChunk(); sheets.push({divider:item.label}); }
+      else {
+        chunk.push(item.idx);
+        if(chunk.length===perSheet) flushChunk();
+      }
+    });
+    flushChunk();
+
+    // insert pomodoro breaks every N real (non-divider) sheets
+    let withBreaks = sheets;
+    if(pomodoroOn){
+      withBreaks=[]; let count=0;
+      sheets.forEach(s=>{
+        withBreaks.push(s);
+        if(!s.divider){ count++; if(count%pomodoroBlockSize===0) withBreaks.push({pomodoro:true}); }
+      });
+    }
+
+    const totalSheets = withBreaks.length;
+    const finalCanvases=[];
+    for(let s=0;s<withBreaks.length;s++){
+      const item = withBreaks[s];
+      if(item.divider){ finalCanvases.push(makeDividerCanvas(sheetWpx, sheetHpx, '§ '+item.divider, 'Section break — detected automatically')); progressCb((s+1)/totalSheets); continue; }
+      if(item.pomodoro){ finalCanvases.push(makeDividerCanvas(sheetWpx, sheetHpx, 'Take a break', '5 minutes — stretch, hydrate, look away from the screen')); progressCb((s+1)/totalSheets); continue; }
+
+      const canvas=document.createElement('canvas');
+      canvas.width=sheetWpx; canvas.height=sheetHpx;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,sheetWpx,sheetHpx);
+
+      for(let cell=0; cell<item.slides.length; cell++){
+        const pageIdx=item.slides[cell];
+        const col=cell%cols, row=Math.floor(cell/cols);
+        const baseX = marginPx + col*(cellW+borderPx);
+        const baseY = marginPx + row*(cellH+borderPx);
+
+        let slideAreaW=cellW, slideAreaH=cellH, slideX=baseX, slideY=baseY;
+        if(noteStyle!=='none'){
+          if(notePos==='right'){ slideAreaW = cellW*(1-noteRatio); }
+          else { slideAreaH = cellH*(1-noteRatio); }
+        }
+        const slideCanvas = await renderSlideCanvas(pageIdx, slideAreaW, slideAreaH);
+        const ratio=Math.min(slideAreaW/slideCanvas.width, slideAreaH/slideCanvas.height);
+        const dw=slideCanvas.width*ratio, dh=slideCanvas.height*ratio;
+        const dx=slideX+(slideAreaW-dw)/2, dy=slideY+(slideAreaH-dh)/2;
+        ctx.drawImage(slideCanvas, dx, dy, dw, dh);
+
+        if(noteStyle!=='none'){
+          if(notePos==='right') drawNoteArea(ctx, baseX+slideAreaW, baseY, cellW-slideAreaW, cellH);
+          else drawNoteArea(ctx, baseX, baseY+slideAreaH, cellW, cellH-slideAreaH);
+        }
+        if(borderOn){ ctx.strokeStyle=borderColor; ctx.lineWidth=Math.max(1,borderPx); ctx.strokeRect(baseX+0.5, baseY+0.5, cellW-1, cellH-1); }
+        if(numberOn){ ctx.fillStyle = borderOn?borderColor:'#15140f'; ctx.font=`${Math.round(DPI*0.09)}px monospace`; ctx.fillText(String(pageIdx+1), baseX+6, baseY+cellH-8); }
+      }
+      if(qrOn && qrImage) ctx.drawImage(qrImage, sheetWpx-marginPx-90, marginPx, 80, 80);
+      drawWatermark(ctx, sheetWpx, sheetHpx);
+      drawHeaderFooter(ctx, sheetWpx, sheetHpx, marginPx, s+1, totalSheets);
+      finalCanvases.push(canvas);
+      progressCb((s+1)/totalSheets);
+    }
+    return finalCanvases;
+  }
+  return sheets;
+}
+
+async function loadQrImage(){
+  if(!qrOn || !qrText) { qrImage=null; return; }
+  try{
+    const url = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data='+encodeURIComponent(qrText);
+    const img = new Image();
+    img.crossOrigin='anonymous';
+    await new Promise((res,rej)=>{ img.onload=res; img.onerror=rej; img.src=url; });
+    qrImage = img;
+  } catch(e){ qrImage=null; console.warn('QR lookup failed, continuing without it.'); }
+}
+
+// ---------------- process & preview ----------------
+$('processBtn').addEventListener('click', async ()=>{
+  if(!pdfDoc) return;
+  $('progressLine').style.display='block'; $('progressFill').style.width='2%';
+  $('processBtn').disabled=true; $('processBtn').textContent='Folding…';
+
+  await loadQrImage();
+  renderedSheets = await buildSheets(p=>{ $('progressFill').style.width = Math.round(p*88)+'%'; });
+
+  const { PDFDocument } = PDFLib;
+  const outDoc = await PDFDocument.create();
+  const quality = outputFormat==='mobile' ? 0.7 : 0.92;
+  for(const canvas of renderedSheets){
+    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+    const imgBytes = await fetch(dataUrl).then(r=>r.arrayBuffer());
+    const img = await outDoc.embedJpg(imgBytes);
+    const page = outDoc.addPage([canvas.width*72/150, canvas.height*72/150]);
+    page.drawImage(img, {x:0,y:0,width:page.getWidth(),height:page.getHeight()});
+  }
+  outBytes = await outDoc.save();
+
+  $('progressFill').style.width='100%';
+  setTimeout(()=>{ $('progressLine').style.display='none'; },500);
+  $('processBtn').disabled=false; $('processBtn').textContent='Fold into print‑ready PDF';
+
+  currentSheetIdx=0; showPreview();
+  $('previewNav').style.display='flex'; $('downloadRow').style.display='flex';
+  $('statRow').style.display='flex';
+  $('statRow').innerHTML = `<span><b>${renderedSheets.length}</b> sheets</span><span><b>${(outBytes.length/1024/1024).toFixed(2)} MB</b> file size</span><span><b>${selected.filter(Boolean).length}</b> slides used</span>`;
+});
+
+function showPreview(){
+  const pane=$('previewPane'); pane.innerHTML='';
+  const c = renderedSheets[currentSheetIdx];
+  const img=document.createElement('canvas');
+  img.width=c.width; img.height=c.height;
+  img.style.width=Math.min(420,c.width)+'px'; img.style.height='auto';
+  img.getContext('2d').drawImage(c,0,0);
+  pane.appendChild(img);
+  $('sheetLabel').textContent = `Sheet ${currentSheetIdx+1} of ${renderedSheets.length}`;
+}
+$('prevSheet').addEventListener('click',()=>{ if(currentSheetIdx>0){currentSheetIdx--; showPreview();} });
+$('nextSheet').addEventListener('click',()=>{ if(currentSheetIdx<renderedSheets.length-1){currentSheetIdx++; showPreview();} });
+
+$('downloadBtn').addEventListener('click',()=>{
+  if(!outBytes) return;
+  const blob=new Blob([outBytes],{type:'application/pdf'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=lastFileBaseName+'-folded.pdf'; a.click();
+  URL.revokeObjectURL(url);
+});
+$('restartBtn').addEventListener('click',()=>location.reload());
+
+// ---------------- quick help (rule-based, not live AI) ----------------
+const FAQ = [
+  [['dark','background','invert','lighten'], "Turn on \"Lighten dark backgrounds\" under Slide treatment — it flips dark slide themes to a printable white automatically."],
+  [['margin'], "Margins live under Layout. Use the Narrow/Normal presets or drag the slider for an exact millimetre value."],
+  [['note','write','ruled','blank','dotted','handwrit'], "Open the Note space panel — choose Blank, Ruled or Dotted, then pick whether it sits beside each slide or below it."],
+  [['compress','size','file size','small'], "Switch Output format to \"Mobile / tablet optimised\" for the smallest file, or just note the file size shown after folding — JPEG compression is applied automatically."],
+  [['pomodoro','break','focus'], "Toggle Pomodoro breaks under Selection & study modes and set how many sheets make up one focus session."],
+  [['flashcard'], "Flashcard mode (under Selection & study modes) prints each slide on its own sheet with a matching ruled answer sheet right after it."],
+  [['chapter','section'], "Chapter dividers scans text density per slide and guesses where a new section starts — it's a heuristic, so check the orange NEW badges on the thumbnails before folding."],
+  [['qr'], "Turn on QR code under Headers & branding and paste a link — it fetches a small QR image from a public QR service, the only thing besides fonts that leaves your browser."],
+  [['watermark'], "Enable Watermark under Headers & branding and type any text — it's stamped faintly across every sheet."],
+  [['range','specific slide','skip'], "Type something like \"5-20, 25\" into the Slide range box and hit Apply to select just those slides."],
+  [['highlight','marker'], "Highlight eraser (Slide treatment) removes leftover yellow/green/pink marker colour without touching the text underneath."],
+  [['per page','per sheet','grid','layout'], "Pick 1/2/3/4/6/8 or Custom under Layout, and choose Grid, Vertical or Horizontal arrangement."],
+];
+function helpAnswer(q){
+  const lower=q.toLowerCase();
+  for(const [keys,ans] of FAQ){ if(keys.some(k=>lower.includes(k))) return ans; }
+  return "I couldn't match that to a specific control — try a keyword like \"margin\", \"dark\", \"notes\", \"pomodoro\" or \"chapter\", or just explore the panels on the left.";
+}
+const helpBtn=$('helpBtn'), helpPanel=$('helpPanel'), helpBody=$('helpBody');
+function addHelpMsg(text, cls){ const d=document.createElement('div'); d.className='help-msg '+cls; d.textContent=text; helpBody.appendChild(d); helpBody.scrollTop=helpBody.scrollHeight; }
+helpBtn.addEventListener('click',()=>{
+  helpPanel.classList.toggle('open');
+  if(helpBody.children.length===0) addHelpMsg("Hi — ask me about any control, e.g. \"how do I add ruled notes\" or \"how do I shrink the file size\".",'bot');
+});
+function sendHelp(){
+  const v=$('helpInput').value.trim(); if(!v) return;
+  addHelpMsg(v,'user'); $('helpInput').value='';
+  setTimeout(()=>addHelpMsg(helpAnswer(v),'bot'),150);
+}
+$('helpSendBtn').addEventListener('click', sendHelp);
+$('helpInput').addEventListener('keydown', e=>{ if(e.key==='Enter') sendHelp(); });
+</script>
+</body>
+</html>
